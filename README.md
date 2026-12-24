@@ -10,75 +10,75 @@ Eighteen figures, each drawn by the script in its folder and shown here at the r
 
 ### ICML
 
-<p><a href="skills/topconf-figure/examples/icml_descent"><img src="skills/topconf-figure/examples/icml_descent/fig.png" width="800" alt="Phase diagram and two cuts through it, set in the paper's own type"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_descent"><img src="skills/topconf-figure/examples/icml_descent/fig.png" width="96%" alt="Phase diagram and two cuts through it, set in the paper's own type"></a></p>
 
 Phase diagram and two cuts through it, set in the paper's own type (`tex`). Test error of least-norm regression, computed.
 
-<p><a href="skills/topconf-figure/examples/icml_flow"><img src="skills/topconf-figure/examples/icml_flow/fig.png" width="800" alt="Particle paths between two distributions, then what bent paths cost in sampling steps"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_flow"><img src="skills/topconf-figure/examples/icml_flow/fig.png" width="96%" alt="Particle paths between two distributions, then what bent paths cost in sampling steps"></a></p>
 
 Particle paths between two distributions, then what bent paths cost in sampling steps (`soft`). Closed form.
 
-<p><a href="skills/topconf-figure/examples/icml_landscape"><img src="skills/topconf-figure/examples/icml_landscape/fig.png" width="800" alt="Sixty steps of gradient descent on the loss surface, with sharpness and loss curves"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_landscape"><img src="skills/topconf-figure/examples/icml_landscape/fig.png" width="96%" alt="Sixty steps of gradient descent on the loss surface, with sharpness and loss curves"></a></p>
 
 Sixty steps of gradient descent on the loss surface, with sharpness and loss curves (`tex`). A small network trained on 200 digits.
 
-<p><a href="skills/topconf-figure/examples/icml_induction"><img src="skills/topconf-figure/examples/icml_induction/fig.png" width="800" alt="Attention maps at three moments of training, tied to the loss curve by the shaded steps"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_induction"><img src="skills/topconf-figure/examples/icml_induction/fig.png" width="96%" alt="Attention maps at three moments of training, tied to the loss curve by the shaded steps"></a></p>
 
 Attention maps at three moments of training, tied to the loss curve by the shaded steps (`soft`). Five small transformers.
 
-<p><a href="skills/topconf-figure/examples/icml_survey"><img src="skills/topconf-figure/examples/icml_survey/fig.png" width="800" alt="Dots with intervals and cumulative curves, one colour and marker per venue"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_survey"><img src="skills/topconf-figure/examples/icml_survey/fig.png" width="96%" alt="Dots with intervals and cumulative curves, one colour and marker per venue"></a></p>
 
 Dots with intervals and cumulative curves, one colour and marker per venue (`soft`). Data from our own sample of accepted papers.
 
 ### NeurIPS
 
-<p><a href="skills/topconf-figure/examples/neurips_arch"><img src="skills/topconf-figure/examples/neurips_arch/fig.png" width="652" alt="One architecture at three zoom levels; the only colour is the new part"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_arch"><img src="skills/topconf-figure/examples/neurips_arch/fig.png" width="79%" alt="One architecture at three zoom levels; the only colour is the new part"></a></p>
 
 One architecture at three zoom levels; the only colour is the new part (`line`). Schematic.
 
-<p><a href="skills/topconf-figure/examples/neurips_trace"><img src="skills/topconf-figure/examples/neurips_trace/fig.png" width="652" alt="A tool-use trace with the wrong bound marked where it starts"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_trace"><img src="skills/topconf-figure/examples/neurips_trace/fig.png" width="79%" alt="A tool-use trace with the wrong bound marked where it starts"></a></p>
 
 A tool-use trace with the wrong bound marked where it starts (`line`). The turns are written by hand, the Python outputs are real.
 
-<p><a href="skills/topconf-figure/examples/neurips_causal"><img src="skills/topconf-figure/examples/neurips_causal/fig.png" width="652" alt="The same causal graph before and after an intervention, with the estimates it explains"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_causal"><img src="skills/topconf-figure/examples/neurips_causal/fig.png" width="79%" alt="The same causal graph before and after an intervention, with the estimates it explains"></a></p>
 
 The same causal graph before and after an intervention, with the estimates it explains (`tex`). Simulated.
 
-<p><a href="skills/topconf-figure/examples/neurips_spec"><img src="skills/topconf-figure/examples/neurips_spec/fig.png" width="652" alt="Three rounds on a time axis, tokens marked by what became of them, and the best draft length on each curve"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_spec"><img src="skills/topconf-figure/examples/neurips_spec/fig.png" width="79%" alt="Three rounds on a time axis, tokens marked by what became of them, and the best draft length on each curve"></a></p>
 
 Three rounds on a time axis, tokens marked by what became of them, and the best draft length on each curve (`tex`). Closed form.
 
-<p><a href="skills/topconf-figure/examples/neurips_iqm"><img src="skills/topconf-figure/examples/neurips_iqm/fig.png" width="652" alt="Sample efficiency, performance profiles and interquartile means with bootstrap bands"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_iqm"><img src="skills/topconf-figure/examples/neurips_iqm/fig.png" width="79%" alt="Sample efficiency, performance profiles and interquartile means with bootstrap bands"></a></p>
 
 Sample efficiency, performance profiles and interquartile means with bootstrap bands (`flat`). Five tabular agents on 24 mazes.
 
-<p><a href="skills/topconf-figure/examples/neurips_dataset"><img src="skills/topconf-figure/examples/neurips_dataset/fig.png" width="652" alt="A gallery sorted from easy to hard, the margin behind the order, and where the errors go"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_dataset"><img src="skills/topconf-figure/examples/neurips_dataset/fig.png" width="79%" alt="A gallery sorted from easy to hard, the margin behind the order, and where the errors go"></a></p>
 
 A gallery sorted from easy to hard, the margin behind the order, and where the errors go (`soft`). scikit-learn digits.
 
-<p><a href="skills/topconf-figure/examples/neurips_pipeline"><img src="skills/topconf-figure/examples/neurips_pipeline/fig.png" width="652" alt="Two lanes with a shared middle row, a merge, a branch and two return lines"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_pipeline"><img src="skills/topconf-figure/examples/neurips_pipeline/fig.png" width="79%" alt="Two lanes with a shared middle row, a merge, a branch and two return lines"></a></p>
 
 Two lanes with a shared middle row, a merge, a branch and two return lines (`soft`). How this project was built.
 
 ### ICRA
 
-<p><a href="skills/topconf-figure/examples/icra_quad"><img src="skills/topconf-figure/examples/icra_quad/fig.png" width="830" alt="Eleven poses of one flight in a single view, with speed and error lined up below"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_quad"><img src="skills/topconf-figure/examples/icra_quad/fig.png" width="100%" alt="Eleven poses of one flight in a single view, with speed and error lined up below"></a></p>
 
 Eleven poses of one flight in a single view, with speed and error lined up below. MuJoCo simulation.
 
-<p><a href="skills/topconf-figure/examples/icra_gait"><img src="skills/topconf-figure/examples/icra_gait/fig.png" width="830" alt="A trot, its gait diagram and the ground forces on one time axis"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_gait"><img src="skills/topconf-figure/examples/icra_gait/fig.png" width="100%" alt="A trot, its gait diagram and the ground forces on one time axis"></a></p>
 
 A trot, its gait diagram and the ground forces on one time axis. MuJoCo simulation.
 
-<p><a href="skills/topconf-figure/examples/icra_map"><img src="skills/topconf-figure/examples/icra_map/fig.png" width="830" alt="The same laser scans before and after closing the loop, with covariance ellipses"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_map"><img src="skills/topconf-figure/examples/icra_map/fig.png" width="100%" alt="The same laser scans before and after closing the loop, with covariance ellipses"></a></p>
 
 The same laser scans before and after closing the loop, with covariance ellipses (`soft`). Simulated floor.
 
-<p><a href="skills/topconf-figure/examples/icra_contact"><img src="skills/topconf-figure/examples/icra_contact/fig.png" width="830" alt="Contact mechanics drawn to share colours with the force curves"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_contact"><img src="skills/topconf-figure/examples/icra_contact/fig.png" width="100%" alt="Contact mechanics drawn to share colours with the force curves"></a></p>
 
 Contact mechanics drawn to share colours with the force curves (`soft`). One-axis simulation.
 
-<p><a href="skills/topconf-figure/examples/icra_dob"><img src="skills/topconf-figure/examples/icra_dob/fig.png" width="403" alt="Joint controller with disturbance observer, block diagram and responses"></a> <a href="skills/topconf-figure/examples/icra_actuator"><img src="skills/topconf-figure/examples/icra_actuator/fig.png" width="403" alt="Exploded view of a joint module and its gear ratio trade-off"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_dob"><img src="skills/topconf-figure/examples/icra_dob/fig.png" width="48.5%" alt="Joint controller with disturbance observer, block diagram and responses"></a> <a href="skills/topconf-figure/examples/icra_actuator"><img src="skills/topconf-figure/examples/icra_actuator/fig.png" width="48.5%" alt="Exploded view of a joint module and its gear ratio trade-off"></a></p>
 
 Two single-column figures: a control block diagram with its frequency and time response in black and white (`mono`, linear simulation), and an exploded joint module with the trade-off that sets its gear ratio (closed form, assumed values).
 
@@ -92,7 +92,7 @@ It does not make up data, generate fake experiment photos, or copy a particular 
 
 One word changes type, strokes, corners, arrow heads, frames, ticks and colours together, for diagrams and plots alike.
 
-<p><img src="skills/topconf-figure/assets/looks.png" width="800" alt="The same small diagram and plot in five looks: soft, line, tex, flat, mono"></p>
+<p><img src="skills/topconf-figure/assets/looks.png" width="100%" alt="The same small diagram and plot in five looks: soft, line, tex, flat, mono"></p>
 
 The curves on this sheet are made-up shapes.
 

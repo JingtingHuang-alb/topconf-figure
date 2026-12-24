@@ -10,77 +10,77 @@
 
 ### ICML
 
-<p><a href="skills/topconf-figure/examples/icml_descent"><img src="skills/topconf-figure/examples/icml_descent/fig.png" width="800" alt="相图加两刀切面，衬线字黑细线（`tex`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_descent"><img src="skills/topconf-figure/examples/icml_descent/fig.png" width="96%" alt="相图加两刀切面，衬线字黑细线（`tex`）"></a></p>
 
 相图加两刀切面，衬线字黑细线（`tex`）。最小范数回归的测试误差，算出来的。
 
-<p><a href="skills/topconf-figure/examples/icml_flow"><img src="skills/topconf-figure/examples/icml_flow/fig.png" width="800" alt="两个分布之间的粒子路径，再看弯路要多花多少采样步（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_flow"><img src="skills/topconf-figure/examples/icml_flow/fig.png" width="96%" alt="两个分布之间的粒子路径，再看弯路要多花多少采样步（`soft`）"></a></p>
 
 两个分布之间的粒子路径，再看弯路要多花多少采样步（`soft`）。闭式解。
 
-<p><a href="skills/topconf-figure/examples/icml_landscape"><img src="skills/topconf-figure/examples/icml_landscape/fig.png" width="800" alt="损失地形上的六十步，加尖锐度和损失曲线（`tex`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_landscape"><img src="skills/topconf-figure/examples/icml_landscape/fig.png" width="96%" alt="损失地形上的六十步，加尖锐度和损失曲线（`tex`）"></a></p>
 
 损失地形上的六十步，加尖锐度和损失曲线（`tex`）。用 200 张手写数字训练的小网络。
 
-<p><a href="skills/topconf-figure/examples/icml_induction"><img src="skills/topconf-figure/examples/icml_induction/fig.png" width="800" alt="训练中三个时刻的注意力图，用浅带和损失曲线对上（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_induction"><img src="skills/topconf-figure/examples/icml_induction/fig.png" width="96%" alt="训练中三个时刻的注意力图，用浅带和损失曲线对上（`soft`）"></a></p>
 
 训练中三个时刻的注意力图，用浅带和损失曲线对上（`soft`）。五个小 transformer。
 
-<p><a href="skills/topconf-figure/examples/icml_survey"><img src="skills/topconf-figure/examples/icml_survey/fig.png" width="800" alt="带区间的点加累计曲线，一个会一种颜色和标记（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icml_survey"><img src="skills/topconf-figure/examples/icml_survey/fig.png" width="96%" alt="带区间的点加累计曲线，一个会一种颜色和标记（`soft`）"></a></p>
 
 带区间的点加累计曲线，一个会一种颜色和标记（`soft`）。数据来自我们自己的论文抽样。
 
 ### NeurIPS
 
-<p><a href="skills/topconf-figure/examples/neurips_arch"><img src="skills/topconf-figure/examples/neurips_arch/fig.png" width="652" alt="一个架构放大三级，只有新的部分上色（`line`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_arch"><img src="skills/topconf-figure/examples/neurips_arch/fig.png" width="79%" alt="一个架构放大三级，只有新的部分上色（`line`）"></a></p>
 
 一个架构放大三级，只有新的部分上色（`line`）。示意图。
 
-<p><a href="skills/topconf-figure/examples/neurips_trace"><img src="skills/topconf-figure/examples/neurips_trace/fig.png" width="652" alt="工具调用轨迹，错在哪一步就标在哪一步（`line`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_trace"><img src="skills/topconf-figure/examples/neurips_trace/fig.png" width="79%" alt="工具调用轨迹，错在哪一步就标在哪一步（`line`）"></a></p>
 
 工具调用轨迹，错在哪一步就标在哪一步（`line`）。对话是手写的，Python 输出是真跑的。
 
-<p><a href="skills/topconf-figure/examples/neurips_causal"><img src="skills/topconf-figure/examples/neurips_causal/fig.png" width="652" alt="同一张因果图画两遍，干预前和干预后，再加它解释的估计误差（`tex`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_causal"><img src="skills/topconf-figure/examples/neurips_causal/fig.png" width="79%" alt="同一张因果图画两遍，干预前和干预后，再加它解释的估计误差（`tex`）"></a></p>
 
 同一张因果图画两遍，干预前和干预后，再加它解释的估计误差（`tex`）。仿真数据。
 
-<p><a href="skills/topconf-figure/examples/neurips_spec"><img src="skills/topconf-figure/examples/neurips_spec/fig.png" width="652" alt="时间轴上的三轮，词元按去向标记，每条曲线标出最合适的草稿长度（`tex`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_spec"><img src="skills/topconf-figure/examples/neurips_spec/fig.png" width="79%" alt="时间轴上的三轮，词元按去向标记，每条曲线标出最合适的草稿长度（`tex`）"></a></p>
 
 时间轴上的三轮，词元按去向标记，每条曲线标出最合适的草稿长度（`tex`）。闭式解。
 
-<p><a href="skills/topconf-figure/examples/neurips_iqm"><img src="skills/topconf-figure/examples/neurips_iqm/fig.png" width="652" alt="样本效率、性能曲线和四分位均值，带自助区间（`flat`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_iqm"><img src="skills/topconf-figure/examples/neurips_iqm/fig.png" width="79%" alt="样本效率、性能曲线和四分位均值，带自助区间（`flat`）"></a></p>
 
 样本效率、性能曲线和四分位均值，带自助区间（`flat`）。五种表格型算法跑 24 个迷宫。
 
-<p><a href="skills/topconf-figure/examples/neurips_dataset"><img src="skills/topconf-figure/examples/neurips_dataset/fig.png" width="652" alt="从容易到难排好的样本画廊、排序用的间隔、错误去了哪里（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_dataset"><img src="skills/topconf-figure/examples/neurips_dataset/fig.png" width="79%" alt="从容易到难排好的样本画廊、排序用的间隔、错误去了哪里（`soft`）"></a></p>
 
 从容易到难排好的样本画廊、排序用的间隔、错误去了哪里（`soft`）。scikit-learn 手写数字。
 
-<p><a href="skills/topconf-figure/examples/neurips_pipeline"><img src="skills/topconf-figure/examples/neurips_pipeline/fig.png" width="652" alt="双泳道加共用的中间行，有分支、汇入和两条退回线（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/neurips_pipeline"><img src="skills/topconf-figure/examples/neurips_pipeline/fig.png" width="79%" alt="双泳道加共用的中间行，有分支、汇入和两条退回线（`soft`）"></a></p>
 
 双泳道加共用的中间行，有分支、汇入和两条退回线（`soft`）。画的是这个项目本身。
 
 ### ICRA
 
-<p><a href="skills/topconf-figure/examples/icra_quad"><img src="skills/topconf-figure/examples/icra_quad/fig.png" width="830" alt="一次飞行的十一个姿态叠在一个画面里，速度和误差在下面对齐"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_quad"><img src="skills/topconf-figure/examples/icra_quad/fig.png" width="100%" alt="一次飞行的十一个姿态叠在一个画面里，速度和误差在下面对齐"></a></p>
 
 一次飞行的十一个姿态叠在一个画面里，速度和误差在下面对齐。MuJoCo 仿真。
 
-<p><a href="skills/topconf-figure/examples/icra_gait"><img src="skills/topconf-figure/examples/icra_gait/fig.png" width="830" alt="小跑步态的渲染、步态图和地面反力共用一根时间轴"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_gait"><img src="skills/topconf-figure/examples/icra_gait/fig.png" width="100%" alt="小跑步态的渲染、步态图和地面反力共用一根时间轴"></a></p>
 
 小跑步态的渲染、步态图和地面反力共用一根时间轴。MuJoCo 仿真。
 
-<p><a href="skills/topconf-figure/examples/icra_map"><img src="skills/topconf-figure/examples/icra_map/fig.png" width="830" alt="同一批激光点，闭环前和闭环后，带协方差椭圆（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_map"><img src="skills/topconf-figure/examples/icra_map/fig.png" width="100%" alt="同一批激光点，闭环前和闭环后，带协方差椭圆（`soft`）"></a></p>
 
 同一批激光点，闭环前和闭环后，带协方差椭圆（`soft`）。仿真楼层。
 
-<p><a href="skills/topconf-figure/examples/icra_contact"><img src="skills/topconf-figure/examples/icra_contact/fig.png" width="830" alt="接触力学示意，和右边的受力曲线共用颜色（`soft`）"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_contact"><img src="skills/topconf-figure/examples/icra_contact/fig.png" width="100%" alt="接触力学示意，和右边的受力曲线共用颜色（`soft`）"></a></p>
 
 接触力学示意，和右边的受力曲线共用颜色（`soft`）。单轴仿真。
 
-<p><a href="skills/topconf-figure/examples/icra_dob"><img src="skills/topconf-figure/examples/icra_dob/fig.png" width="403" alt="Joint controller with disturbance observer, block diagram and responses"></a> <a href="skills/topconf-figure/examples/icra_actuator"><img src="skills/topconf-figure/examples/icra_actuator/fig.png" width="403" alt="Exploded view of a joint module and its gear ratio trade-off"></a></p>
+<p><a href="skills/topconf-figure/examples/icra_dob"><img src="skills/topconf-figure/examples/icra_dob/fig.png" width="48.5%" alt="Joint controller with disturbance observer, block diagram and responses"></a> <a href="skills/topconf-figure/examples/icra_actuator"><img src="skills/topconf-figure/examples/icra_actuator/fig.png" width="48.5%" alt="Exploded view of a joint module and its gear ratio trade-off"></a></p>
 
-两张单栏图：左边是黑白控制框图加频率响应和时间响应（`mono`，线性仿真），右边是关节模组的爆炸图加决定减速比的取舍（闭式解，参数是假定的）。
+两张单栏图。一张是黑白控制框图加频率响应和时间响应（`mono`，线性仿真），一张是关节模组的爆炸图加决定减速比的取舍（闭式解，参数是假定的）。
 
 ## 它做什么
 
@@ -92,7 +92,7 @@
 
 改一个词，字体、描边、圆角、箭头、边框、刻度和配色一起换，示意图和结果图都管。
 
-<p><img src="skills/topconf-figure/assets/looks.png" width="800" alt="同一张小图的五套画风：soft、line、tex、flat、mono"></p>
+<p><img src="skills/topconf-figure/assets/looks.png" width="100%" alt="同一张小图的五套画风：soft、line、tex、flat、mono"></p>
 
 这一张里的曲线是随手取的形状。
 
