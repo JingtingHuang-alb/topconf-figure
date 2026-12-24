@@ -26,13 +26,13 @@ for tone, top, bottom, mid, name in (("gray", ONCE[0] - PAD, sum(LIB) + PAD, MID
 # ---------------------------------------------------------------- upper lane: built once
 y = ONCE[0] + 4.8                                                 # the two sheets behind rise 4.8, so the pile is level with the sample
 papers = f.sheet(X0, y, 76, 2 * (MID - y), "Accepted papers\n29,427", "ICML, NeurIPS, ICRA\n2025 and 2026", copies=3)
-sample = f.sheet(papers.x1 + GAP, ONCE[0], 66, ONCE[1], "Stratified sample\n673 papers", va="top")
-for i, s in enumerate(["random", "top-scored", "well-presented", "award"]):      # the four strata, layers of equal size: no counts implied
+sample = f.sheet(papers.x1 + GAP, ONCE[0], 66, ONCE[1], "Stratified sample\n1,079 papers", va="top")
+for i, s in enumerate(["random, by topic", "top-scored", "well-presented", "award, most cited"]):      # the strata, bars of equal size: no counts implied
     y = ONCE[0] + 19.9 + 8 * i; f.rect(sample.x + 3, y, 60, 7.4, "#EBEEF1", r=1, z=3.5); f.text(sample.x + 6, y + 3.3, s, SMALL, MUTED, ha="left", box=sample)
 
 x = sample.x1 + FORK; ways = []
 for (y, h), name, count, what in zip(split(ONCE[0], sum(ONCE), 2, gap=6), ("Measure", "Read"),
-                                     ("3,244 figures", "499 figures read closely\n417 figures coded"), ("text size, line width, fonts", None)):
+                                     ("3,244 figures", "2,043 figures"), ("text size, line width, fonts", "types, looks, what works")):
     n = f.box(x, y, X1 - x, h, tone="gray", fill="white", name=name); ways.append(n)
     f.block(x + 6, n.cy, name, box=n); f.block(x + 40, n.cy, count, what, box=n)
 

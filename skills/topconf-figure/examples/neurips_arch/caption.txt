@@ -1,0 +1,1 @@
+\textbf{The model differs from a standard decoder in one layer, drawn in orange.} (a) Decoder with $L$ blocks. (b) One block, with sparse experts in place of the feed-forward layer. (c) For each token $h$ a router weighs eight experts and runs the two with the largest weights. Read from the bottom up; the bars in (c) are illustrative.

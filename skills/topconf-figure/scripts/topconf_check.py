@@ -102,6 +102,40 @@ def _drawn(fig, r):
     return out
 
 
+def _on_image(fig, xy, z=9e9):
+    """Colour of the picture or heat map that lies under a display point, or None."""
+    for ax in fig.axes:
+        for im in reversed(ax.images):
+            if im.get_array() is None or not im.get_visible(): continue
+            x, y = ax.transData.inverted().transform(xy); x0, x1, y0, y1 = im.get_extent()
+            u, v = (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)
+            if not (0 <= u < 1 and 0 <= v < 1): continue
+            A = im.get_array(); i = int((v if im.origin == "lower" else 1 - v) * A.shape[0]); j = int(u * A.shape[1]); q = A[min(i, A.shape[0] - 1), min(j, A.shape[1] - 1)]
+            if A.ndim == 2:
+                if np.ma.is_masked(q) or not np.isfinite(float(q)): return None
+                return mc.to_hex(im.cmap(im.norm(float(q))))
+            q = np.asarray(q, float) / (255 if A.dtype.kind in "ui" else 1); return None if len(q) == 4 and q[3] < .5 else mc.to_hex(np.clip(q[:3], 0, 1))
+    return None
+
+
+def _curves(fig, r):
+    """Notes inside a plot that a curve, a threshold line or a marker of the same axes runs through."""
+    out = []; k = fig.dpi / 72
+    for ax in fig.axes:
+        T = [(t, b) for t in ax.texts if t.get_visible() and t.get_text().strip() for b in [mpl.text.Text.get_window_extent(t, r)] if b.width > 1]
+        for l in ax.lines:
+            if not l.get_visible() or not len(l.get_xdata()): continue
+            P = l.get_transform().transform_path(l.get_path())
+            for t, b in T:
+                if t.get_zorder() < l.get_zorder() - 90: continue
+                q = Bbox([[b.x0 + 0.6 * k, b.y0 + 0.18 * b.height], [b.x1 - 0.6 * k, b.y1 - 0.12 * b.height]])
+                if q.width <= 0 or q.height <= 0: continue
+                line = l.get_linestyle() not in ("None", "", " ") and l.get_linewidth() > 0 and P.intersects_bbox(q, filled=False)
+                dot = l.get_marker() not in ("None", "", " ", None, ",") and ((P.vertices[:, 0] > q.x0) & (P.vertices[:, 0] < q.x1) & (P.vertices[:, 1] > q.y0) & (P.vertices[:, 1] < q.y1)).any()
+                if line or dot: out.append((l.get_linewidth() >= 0.9 or dot, f"a {'line' if line else 'marker'} of its own plot runs through '{_short(t.get_text())}': move the note"))
+    return out
+
+
 def _words(ticks):
     """Tick labels that are names, not numbers: such an axis explains itself."""
     def num(z):
@@ -164,22 +198,31 @@ def check_canvas(F, path=None, min_pt=6.0):
         if b.x0 < 0.3 or b.y0 < 0.3 or b.x1 > F.W - 0.3 or b.y1 > F.H - 0.3: iss.append(f"cut off by the canvas: '{_short(d['s'])}'")
         n = d["box"]
         if n is not None and n.kind != "badge":
-            dx = max(n.x + 1.2 - b.x0, b.x1 - (n.x1 - 1.2)); dy = max(n.y + 0.6 - b.y0, b.y1 - (n.y1 - 0.6))
+            e = 0.5 if n.kind == "token" else 1.2; dx = max(n.x + e - b.x0, b.x1 - (n.x1 - e)); dy = max(n.y + 0.6 - b.y0, b.y1 - (n.y1 - 0.6))
             if n.kind == "op": dx -= 1.2; dy -= 1.5
             if dx > 0.05: iss.append(f"'{_short(d['s'])}' is {dx:.1f} pt too wide for its box")
             if dy > 0.05: iss.append(f"'{_short(d['s'])}' is {dy:.1f} pt too tall for its box")
             room = min(b.x0 - n.x, n.x1 - b.x1)
             if n.kind == "box" and 1.2 <= room < 3.4: notes.append(f"'{_short(d['s'])}' sits {room:.1f} pt from the side of its box: want 4")
         for m in F.nodes:
-            if m is n or m.kind == "op" and n is m: continue
+            if m is n or m.kind == "backdrop": continue
             if _ov(b, _nb(m), 0.6) and not (n is not None and (_inside(m, n) or _inside(n, m))): iss.append(f"'{_short(d['s'])}' lies on '{_short(m.name)}'")
+        for m in F.marks:                         # icons fill about four fifths of their square
+            q = 0.10 * m.w if m.kind == "icon" else 0.0
+            if m is not n and _ov(b, _nb(m, q), 0.5): iss.append(f"'{_short(d['s'])}' lies on the {m.name}")
+    for (tip, tail, W), (p, q, name) in itertools.product(F.heads, F.segs):
+        if name != "line": continue
+        u = (tip[0] - tail[0], tip[1] - tail[1]); v = (q[0] - p[0], q[1] - p[1])
+        if abs(u[0] * v[1] - u[1] * v[0]) < 0.1 * math.hypot(*u) * max(math.hypot(*v), 1e-6): continue                 # the line that carries the head
+        if _seg_box(p, q, Bbox([[min(tip[0], tail[0]) - (W / 2 if abs(u[0]) < abs(u[1]) else 0), min(tip[1], tail[1]) - (W / 2 if abs(u[1]) < abs(u[0]) else 0)], [max(tip[0], tail[0]) + (W / 2 if abs(u[0]) < abs(u[1]) else 0), max(tip[1], tail[1]) + (W / 2 if abs(u[1]) < abs(u[0]) else 0)]]), 0.25):
+            notes.append(f"an arrow head covers a line at ({tip[0]:.0f}, {tip[1]:.0f}): make the arrow longer")
     # connectors
     for L in F.links:
         P = L["pts"]
         for p, q in zip(P, P[1:]):
             if min(abs(p[0] - q[0]), abs(p[1] - q[1])) > 0.05: iss.append(f"diagonal connector {L['name']}: route it with right angles")
             for m in F.nodes:
-                if m is L["a"] or m is L["b"]: continue
+                if m is L["a"] or m is L["b"] or m.kind == "backdrop": continue
                 if any(_inside(m, e) or _inside(e, m) for e in (L["a"], L["b"]) if e is not None): continue
                 if _seg_hits(p, q, _nb(m)): iss.append(f"connector {L['name']} runs through '{_short(m.name)}'")
             for d, b in T:
@@ -202,6 +245,7 @@ def check_canvas(F, path=None, min_pt=6.0):
             if _seg_box(p, q, b): iss.append(f"a {name} runs through the text '{_short(d['s'])}'")
     for d, _ in T:
         if "\\frac" in d["s"] and d["size"] < 9: iss.append(f"'{_short(d['s'])}' uses \\frac: its digits print at about half size; write it as a/b")
+    for bad, m in _curves(F.fig, r): (iss if bad else notes).append(m)
     # alignment
     B = [n for n in F.nodes if n.kind == "box" and n.w > 6 and n.h > 6]; seen = set()
     for a, b in itertools.combinations(B, 2):
@@ -221,6 +265,8 @@ def check_canvas(F, path=None, min_pt=6.0):
         cx, cy = (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2
         under = [f for f in F.fills if f[2].x0 <= cx <= f[2].x1 and f[2].y0 <= cy <= f[2].y1 and f[0] < d["ts"][0].get_zorder()]
         back = max(under)[3] if under else mc.to_hex(F.fig.get_facecolor())
+        if d["role"] == "axes":
+            p = d["ts"][0].get_window_extent(r); q = _on_image(F.fig, ((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2)); back = q or back
         k = contrast(d["color"], back)
         if k < 4.5: (iss if k < 3 else notes).append(f"'{_short(d['s'])}' has contrast {k:.1f}:1 on {back}: want 4.5:1")
         r_, g_, b_ = mc.to_rgb(back)
@@ -235,6 +281,11 @@ def check_canvas(F, path=None, min_pt=6.0):
                 h = _hue(c)
                 if h is not None and not any(min(abs(h - k), 360 - abs(h - k)) < 20 for k in hues): hues.append(h)
     if len(hues) > 5: notes.append(f"{len(hues)} hue families: more than four stop meaning anything")
+    for kinds in F.kinds:                         # cells whose colour says what kind they are
+        for (a, (ca, ma)), (b, (cb, mb)) in itertools.combinations(kinds.items(), 2):
+            if ca != cb and ma == mb and abs(_grey(ca) - _grey(cb)) < 5: notes.append(f"'{_short(a)}' and '{_short(b)}' look the same in grey: add marks=, or give one of them a darker fill such as '#EFAE73'")
+    # plots placed on the canvas
+    if F.axes: _data_axes(F.fig, F.axes, r, iss, notes)
     # margins
     X = [n for n in F.nodes + F.groups] + [Node_like(b) for _, b in T] + outer
     if X:
@@ -249,24 +300,20 @@ class Node_like:
     def __init__(s, b): s.x, s.y, s.x1, s.y1 = b.x0, b.y0, b.x1, b.y1
 
 
+def _grey(c):
+    """Lightness (0 to 100) that a colour keeps on a black-and-white print."""
+    y = luminance(c); return 116 * (y ** (1 / 3) if y > 0.008856 else 7.787 * y + 16 / 116) - 16
+
+
 def _inside(a, b, tol=0.6):
     """a lies within b."""
     return a is not None and b is not None and a.x >= b.x - tol and a.y >= b.y - tol and a.x1 <= b.x1 + tol and a.y1 <= b.y1 + tol
 
 
 # ---------------------------------------------------------------- results plot
-def check_plot(fig, path=None, width=None, min_pt=6.0):
-    iss, notes = [], []; fig.canvas.draw(); r = fig.canvas.get_renderer(); k = 72 / fig.dpi; W, H = fig.bbox.width, fig.bbox.height
-    texts = _drawn(fig, r)
-    for t, _ in texts:
-        if "\\frac" in t.get_text() and t.get_fontsize() < 9: iss.append(f"'{_short(t.get_text())}' uses \\frac: its digits print at about half size; write it as a/b")
-    small = sorted({round(t.get_fontsize(), 1) for t, _ in texts if t.get_fontsize() < min_pt - 0.01})
-    if small: iss.append(f"text at {small} pt: nothing in print goes below {min_pt:g} pt")
-    for (a, ba), (b, bb) in itertools.combinations(texts, 2):
-        if _ov(ba, bb, 0.8): iss.append(f"text on text: '{_short(a.get_text())}' and '{_short(b.get_text())}'")
-    for t, b in texts:
-        if b.x0 < -0.5 or b.y0 < -0.5 or b.x1 > W + 0.5 or b.y1 > H + 0.5: iss.append(f"cut off by the canvas: '{_short(t.get_text())}'")
-    for i, ax in enumerate(fig.axes):
+def _data_axes(fig, axes, r, iss, notes):
+    """What can go wrong with the data in axes, wherever they stand: names, zero, colours, legend."""
+    for i, ax in enumerate(axes):
         if not ax.get_visible() or not ax.axison: continue
         if ax.get_label() == "<colorbar>": continue
         shared_x = any(ax.get_shared_x_axes().joined(ax, o) for o in fig.axes if o is not ax); shared_y = any(ax.get_shared_y_axes().joined(ax, o) for o in fig.axes if o is not ax)
@@ -292,6 +339,21 @@ def check_plot(fig, path=None, width=None, min_pt=6.0):
             for p in ax.patches:
                 if _ov(p.get_window_extent(r), b, 1): hit += 1
             if hit: iss.append(f"axes {i}: the legend covers data; use shared_legend() or end_labels()")
+
+
+def check_plot(fig, path=None, width=None, min_pt=6.0):
+    iss, notes = [], []; fig.canvas.draw(); r = fig.canvas.get_renderer(); k = 72 / fig.dpi; W, H = fig.bbox.width, fig.bbox.height
+    texts = _drawn(fig, r)
+    for t, _ in texts:
+        if "\\frac" in t.get_text() and t.get_fontsize() < 9: iss.append(f"'{_short(t.get_text())}' uses \\frac: its digits print at about half size; write it as a/b")
+    small = sorted({round(t.get_fontsize(), 1) for t, _ in texts if t.get_fontsize() < min_pt - 0.01})
+    if small: iss.append(f"text at {small} pt: nothing in print goes below {min_pt:g} pt")
+    for (a, ba), (b, bb) in itertools.combinations(texts, 2):
+        if _ov(ba, bb, 0.8): iss.append(f"text on text: '{_short(a.get_text())}' and '{_short(b.get_text())}'")
+    for t, b in texts:
+        if b.x0 < -0.5 or b.y0 < -0.5 or b.x1 > W + 0.5 or b.y1 > H + 0.5: iss.append(f"cut off by the canvas: '{_short(t.get_text())}'")
+    for bad, m in _curves(fig, r): (iss if bad else notes).append(m)
+    _data_axes(fig, fig.axes, r, iss, notes)
     w = fig.get_figwidth()
     if width and abs(w - width) > 0.02: iss.append(f"figure is {w:.2f} in wide, the slot is {width:.2f} in")
     if path: iss += check_file(path, width)

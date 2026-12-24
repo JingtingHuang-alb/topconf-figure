@@ -1,0 +1,1 @@
+\textbf{The wrong count passes unnoticed until the primes themselves are printed.} Red: the faulty bound and what it causes; green: the corrected bound and its result. The turns are written by hand to illustrate the format and are not the output of a model; the Python outputs are real.

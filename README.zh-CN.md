@@ -1,22 +1,108 @@
 # topconf-figure
 
-专门画 ICML、NeurIPS、ICRA 论文图的 Claude 插件，按最终印刷尺寸画方法总览、首图、结果图和机器人图。里面的技能也能装进 Codex，绘图库可以单独用。
+专门画 ICML、NeurIPS、ICRA 论文图的 Claude 插件，按最终印刷尺寸画方法总览、首图、理论示意、结果图和机器人图。里面的技能也能装进 Codex，绘图库可以单独用。
 
 [English](README.md)
 
-![NeurIPS 满幅的双泳道流程图](skills/topconf-figure/examples/neurips_pipeline/fig.png)
+## 图廊
 
-![ICML 通栏的三联数据图](skills/topconf-figure/examples/icml_survey/fig.png)
+十八张图，每张都由自己文件夹里的脚本画出，这里按印刷时的相对大小显示。点开能看到脚本、数据和英文图注。数据都是算出来的，多数来自仿真和公开的小数据集，只演示画法，不是新结果。
 
-![ICRA 通栏的力学示意加受力曲线](skills/topconf-figure/examples/icra_contact/fig.png)
+### ICML
 
-这三张图都在 [`examples`](skills/topconf-figure/examples) 里，各带脚本、数据和英文图注。ICRA 那张画的是单轴仿真，不是真机实验。
+<p><a href="skills/topconf-figure/examples/icml_descent"><img src="skills/topconf-figure/examples/icml_descent/fig.png" width="800" alt="相图加两刀切面，衬线字黑细线（`tex`）"></a></p>
+
+相图加两刀切面，衬线字黑细线（`tex`）。最小范数回归的测试误差，算出来的。
+
+<p><a href="skills/topconf-figure/examples/icml_flow"><img src="skills/topconf-figure/examples/icml_flow/fig.png" width="800" alt="两个分布之间的粒子路径，再看弯路要多花多少采样步（`soft`）"></a></p>
+
+两个分布之间的粒子路径，再看弯路要多花多少采样步（`soft`）。闭式解。
+
+<p><a href="skills/topconf-figure/examples/icml_landscape"><img src="skills/topconf-figure/examples/icml_landscape/fig.png" width="800" alt="损失地形上的六十步，加尖锐度和损失曲线（`tex`）"></a></p>
+
+损失地形上的六十步，加尖锐度和损失曲线（`tex`）。用 200 张手写数字训练的小网络。
+
+<p><a href="skills/topconf-figure/examples/icml_induction"><img src="skills/topconf-figure/examples/icml_induction/fig.png" width="800" alt="训练中三个时刻的注意力图，用浅带和损失曲线对上（`soft`）"></a></p>
+
+训练中三个时刻的注意力图，用浅带和损失曲线对上（`soft`）。五个小 transformer。
+
+<p><a href="skills/topconf-figure/examples/icml_survey"><img src="skills/topconf-figure/examples/icml_survey/fig.png" width="800" alt="带区间的点加累计曲线，一个会一种颜色和标记（`soft`）"></a></p>
+
+带区间的点加累计曲线，一个会一种颜色和标记（`soft`）。数据来自我们自己的论文抽样。
+
+### NeurIPS
+
+<p><a href="skills/topconf-figure/examples/neurips_arch"><img src="skills/topconf-figure/examples/neurips_arch/fig.png" width="652" alt="一个架构放大三级，只有新的部分上色（`line`）"></a></p>
+
+一个架构放大三级，只有新的部分上色（`line`）。示意图。
+
+<p><a href="skills/topconf-figure/examples/neurips_trace"><img src="skills/topconf-figure/examples/neurips_trace/fig.png" width="652" alt="工具调用轨迹，错在哪一步就标在哪一步（`line`）"></a></p>
+
+工具调用轨迹，错在哪一步就标在哪一步（`line`）。对话是手写的，Python 输出是真跑的。
+
+<p><a href="skills/topconf-figure/examples/neurips_causal"><img src="skills/topconf-figure/examples/neurips_causal/fig.png" width="652" alt="同一张因果图画两遍，干预前和干预后，再加它解释的估计误差（`tex`）"></a></p>
+
+同一张因果图画两遍，干预前和干预后，再加它解释的估计误差（`tex`）。仿真数据。
+
+<p><a href="skills/topconf-figure/examples/neurips_spec"><img src="skills/topconf-figure/examples/neurips_spec/fig.png" width="652" alt="时间轴上的三轮，词元按去向标记，每条曲线标出最合适的草稿长度（`tex`）"></a></p>
+
+时间轴上的三轮，词元按去向标记，每条曲线标出最合适的草稿长度（`tex`）。闭式解。
+
+<p><a href="skills/topconf-figure/examples/neurips_iqm"><img src="skills/topconf-figure/examples/neurips_iqm/fig.png" width="652" alt="样本效率、性能曲线和四分位均值，带自助区间（`flat`）"></a></p>
+
+样本效率、性能曲线和四分位均值，带自助区间（`flat`）。五种表格型算法跑 24 个迷宫。
+
+<p><a href="skills/topconf-figure/examples/neurips_dataset"><img src="skills/topconf-figure/examples/neurips_dataset/fig.png" width="652" alt="从容易到难排好的样本画廊、排序用的间隔、错误去了哪里（`soft`）"></a></p>
+
+从容易到难排好的样本画廊、排序用的间隔、错误去了哪里（`soft`）。scikit-learn 手写数字。
+
+<p><a href="skills/topconf-figure/examples/neurips_pipeline"><img src="skills/topconf-figure/examples/neurips_pipeline/fig.png" width="652" alt="双泳道加共用的中间行，有分支、汇入和两条退回线（`soft`）"></a></p>
+
+双泳道加共用的中间行，有分支、汇入和两条退回线（`soft`）。画的是这个项目本身。
+
+### ICRA
+
+<p><a href="skills/topconf-figure/examples/icra_quad"><img src="skills/topconf-figure/examples/icra_quad/fig.png" width="830" alt="一次飞行的十一个姿态叠在一个画面里，速度和误差在下面对齐"></a></p>
+
+一次飞行的十一个姿态叠在一个画面里，速度和误差在下面对齐。MuJoCo 仿真。
+
+<p><a href="skills/topconf-figure/examples/icra_gait"><img src="skills/topconf-figure/examples/icra_gait/fig.png" width="830" alt="小跑步态的渲染、步态图和地面反力共用一根时间轴"></a></p>
+
+小跑步态的渲染、步态图和地面反力共用一根时间轴。MuJoCo 仿真。
+
+<p><a href="skills/topconf-figure/examples/icra_map"><img src="skills/topconf-figure/examples/icra_map/fig.png" width="830" alt="同一批激光点，闭环前和闭环后，带协方差椭圆（`soft`）"></a></p>
+
+同一批激光点，闭环前和闭环后，带协方差椭圆（`soft`）。仿真楼层。
+
+<p><a href="skills/topconf-figure/examples/icra_contact"><img src="skills/topconf-figure/examples/icra_contact/fig.png" width="830" alt="接触力学示意，和右边的受力曲线共用颜色（`soft`）"></a></p>
+
+接触力学示意，和右边的受力曲线共用颜色（`soft`）。单轴仿真。
+
+<p><a href="skills/topconf-figure/examples/icra_dob"><img src="skills/topconf-figure/examples/icra_dob/fig.png" width="403" alt="Joint controller with disturbance observer, block diagram and responses"></a> <a href="skills/topconf-figure/examples/icra_actuator"><img src="skills/topconf-figure/examples/icra_actuator/fig.png" width="403" alt="Exploded view of a joint module and its gear ratio trade-off"></a></p>
+
+两张单栏图：左边是黑白控制框图加频率响应和时间响应（`mono`，线性仿真），右边是关节模组的爆炸图加决定减速比的取舍（闭式解，参数是假定的）。
 
 ## 它做什么
 
-插件里有一个 sub-agent，叫 `figure-artist`，外加它用的画法规则、绘图代码和检查脚本。你说要画什么，Claude 先和你定一份图契约（主张、会议、栏宽、部件、每个数字从哪来），再派画手用 matplotlib 去画，跑检查，看图，改到合格，最后交给你矢量 PDF、预览图、英文图注和可重跑的脚本。
+插件里有一个 sub-agent，叫 `figure-artist`，外加它用的画法规则、绘图代码和检查脚本。你说要画什么，Claude 先和你定一份图契约（主张、会议、栏宽、图型、画风、部件、每个数字从哪来），再派画手用 matplotlib 去画，跑检查，看图，改到合格，最后交给你矢量 PDF、预览图、英文图注和可重跑的脚本。上面投机解码那张就是画手照一页契约画出来的，之后只把词元格、图例和最优点的写法收进了库里。
 
 它不编数据，不生成假的实验照片，也不临摹某一篇论文的图。
+
+## 五套画风
+
+改一个词，字体、描边、圆角、箭头、边框、刻度和配色一起换，示意图和结果图都管。
+
+<p><img src="skills/topconf-figure/assets/looks.png" width="800" alt="同一张小图的五套画风：soft、line、tex、flat、mono"></p>
+
+这一张里的曲线是随手取的形状。
+
+| `look` | 样子 | 什么时候用 |
+|---|---|---|
+| `soft` | 浅底圆角模块，无衬线字 | 部件多的系统 |
+| `line` | 白底细边，只给新部件上色 | 在已有结构上改一处 |
+| `tex` | 正文同款衬线字和公式，黑细线 | 理论论文 |
+| `flat` | 实色块配白字 | 类别多、评测统计 |
+| `mono` | 黑白加两档灰 | 控制框图、黑白印刷 |
 
 ## 安装
 
@@ -40,7 +126,7 @@ Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的�
 
 把 `skills/topconf-figure` 文件夹作为技能上传。[OpenAI 的帮助页](https://help.openai.com/en/articles/20001066)（2026 年 12 月查看）列出可以用技能的账号是 Business、Enterprise、Healthcare 和 Edu。这条路没有测过。
 
-三种装法都需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。
+三种装法都需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。想重算例子的数据，还要 scipy、scikit-learn、jax 或 mujoco，只看图和改图用不到。
 
 ## 怎么用
 
@@ -48,20 +134,27 @@ Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的�
 
 - 用画图 agent 给我画一张 ICML 通栏的方法总览，主张是……
 - 把 results.csv 排成 NeurIPS 满幅四联图，我们的方法叫……
+- 把定理 2 的几何直觉画出来，要像从正文里长出来的
 - 把这张图改得像 ICRA 的首图（附上图和照片）
 
-试画时一张图用了二十分钟出头，画完再提修改意见会快得多。绘图库 `topconf.py` 不用任何 AI 也能单独跑，写法见英文说明里的示例。
+绘图库 `topconf.py` 不用任何 AI 也能单独跑，写法见英文说明里的示例。
 
 ## 规则从哪来
 
-规则来自分层抽样，没有通读。三个会 2025 和 2026 两年的接收名单共 29,427 篇，抽了 673 篇，从正文里量了 3,244 张图的字号、字体和线宽。高分、呈现评分高和获奖的论文里精读了 499 张图，随机部分的 417 张由三个 AI 读图助手逐张登记。
+规则来自分层抽样，没有通读。三个会 2025 和 2026 两年的接收名单共 29,427 篇，抽了 1,079 篇下载裁图，其中 1,040 篇的图被逐张看过，共 2,043 张，每篇一到几张。另从 646 篇的正文里量了 3,244 张图的字号、字体和线宽。
 
-有两点要知道。样本只含在 arXiv 上注明会议的论文，约占 ICML 和 NeurIPS 名单的 36%、ICRA 的 17%。有几条规矩比已接收的论文更严，是有意的：字不小于 6 pt，连线只走直角，误差要交代清楚，不用 Type 3 字体。数字、区间和范例论文都在 [`evidence.md`](skills/topconf-figure/references/evidence.md)。
+第一轮 449 篇，读的是高分、呈现评分高、获奖和随机的论文，尺寸和画法规矩主要从这里来。第二轮 591 篇，加了 OpenAlex 里被引最多的论文、每个主题或分会或机器人类型各一篇，还有更多随机论文，逐张登记是什么图型、什么画风，五套画风和大部分新图型从这里来。
+
+有三点要知道。样本只含在 arXiv 上注明会议的论文，约占 ICML 和 NeurIPS 名单的 36%、ICRA 的 17%。读图和打分的是 Claude，没有人类设计师参与，和高分一起出现的习惯只是相关。有几条规矩比已接收的论文更严，是有意的：字不小于 6 pt，连线只走直角，误差要交代清楚，不用 Type 3 字体。数字、区间和范例论文都在 [`evidence.md`](skills/topconf-figure/references/evidence.md)。
 
 会议的规定每年会变。[`venues.md`](skills/topconf-figure/references/venues.md) 写了每一条是哪天核对的，附官方页面，也写了各会对披露 AI 作图的要求。
 
 ## 致谢和许可
 
-代码和文档用 MIT 许可，见 [LICENSE](LICENSE)。图标取自 [Lucide](https://lucide.dev)，ISC 许可，其中一部分来自 Feather，MIT 许可，全文见 [`LICENSE-lucide.txt`](skills/topconf-figure/assets/LICENSE-lucide.txt)。接收名单取自 [papercopilot/paperlists](https://github.com/papercopilot/paperlists)、[DoongLi/ICRA2025-Paper-List](https://github.com/DoongLi/ICRA2025-Paper-List) 和 [DoongLi/ICRA2026-Paper-List](https://github.com/DoongLi/ICRA2026-Paper-List)。
+代码和文档用 MIT 许可，见 [LICENSE](LICENSE)。图标取自 [Lucide](https://lucide.dev)，ISC 许可，其中一部分来自 Feather，MIT 许可，全文见 [`LICENSE-lucide.txt`](skills/topconf-figure/assets/LICENSE-lucide.txt)。
+
+两个渲染的机器人来自 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)，模型文件没有收在这里：Unitree Go2（© 2016-2022 HangZhou YuShu Technology Co., Ltd.，BSD-3-Clause）和 Skydio X2（Apache-2.0）。手写数字是 E. Alpaydin 和 C. Kaynak 的 UCI 数据集（[doi:10.24432/C50P49](https://doi.org/10.24432/C50P49)），用的是 [scikit-learn](https://scikit-learn.org) 自带的那份。
+
+接收名单取自 [papercopilot/paperlists](https://github.com/papercopilot/paperlists)、[DoongLi/ICRA2025-Paper-List](https://github.com/DoongLi/ICRA2025-Paper-List) 和 [DoongLi/ICRA2026-Paper-List](https://github.com/DoongLi/ICRA2026-Paper-List)，被引数取自 [OpenAlex](https://openalex.org)。
 
 本项目与 ICML、NeurIPS、ICRA、IEEE 和 Anthropic 都没有隶属关系。

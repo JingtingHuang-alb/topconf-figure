@@ -11,7 +11,7 @@ on the page, a box that is 60 wide is 60 pt wide. Never scale the saved file.
     f.link(a, b, label="$z_t$")
     f.save("overview.pdf")          # prints the checks; fix what they list
 
-Needs matplotlib >= 3.6 and numpy. pymupdf is used for the font check if present.
+Needs matplotlib >= 3.6 and numpy. If pymupdf or pdftoppm is there, previews are rendered from the saved PDF, so they show what is printed.
 """
 from __future__ import annotations
 import json, logging, math, os, pathlib, shutil, subprocess
@@ -23,13 +23,13 @@ from matplotlib.path import Path as _P
 from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.transforms import Bbox
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 _HERE = pathlib.Path(__file__).resolve().parent
 _ICONS = None
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
 __all__ = ["Fig", "Node", "Port", "split", "union", "icons", "use", "panels", "styles", "shades", "errband", "bars", "phase", "tag", "end_labels",
-           "note", "logticks", "shared_legend", "finish", "width_in", "VENUES", "TONES", "SERIES", "MARKERS", "DASHES", "OURS", "INK", "MUTED", "np", "mpl", "plt"]
+           "note", "logticks", "shared_legend", "finish", "width_in", "accent", "VENUES", "TONES", "LOOKS", "SERIES", "MARKERS", "DASHES", "OURS", "INK", "MUTED", "np", "mpl", "plt"]
 
 # ---------------------------------------------------------------- venues
 # Widths in inches. See references/venues.md for where each number comes from.
@@ -61,6 +61,40 @@ MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
 DASHES = ["-", (0, (4, 1.6)), (0, (1.2, 1.2)), (0, (5, 1.4, 1.2, 1.4)), (0, (7, 2)), (0, (3, 1, 1, 1, 1, 1)), "-"]
 
 
+# ---------------------------------------------------------------- looks
+# One visual language per figure, better: per paper. See references/looks.md for when to use which.
+LOOKS = {
+    "soft": dict(family="sans", math="cm", r=3.0, lw=0.7, group="tint", head="stealth", frame="open", ticks="out"),        # pale rounded modules
+    "line": dict(family="sans", math="cm", r=2.0, lw=0.8, group="tint", head="stealth", frame="open", ticks="out"),        # coloured outlines on white
+    "tex":  dict(family="serif", math="cm", r=1.2, lw=0.55, group="dashed", head="latex", frame="boxed", ticks="in"),      # the paper's own type, black hairlines
+    "flat": dict(family="sans", math="stixsans", r=1.6, lw=0.7, group="tint", head="latex", frame="open", ticks="out"),    # solid blocks with white type
+    "mono": dict(family="serif", math="stix", r=0.0, lw=0.7, group="dashed", head="latex", frame="boxed", ticks="in"),     # black, white and two greys
+}
+# Solid block colours: white 7 pt type on them has at least 4.5:1
+FLAT = {"blue": "#2F5F9E", "orange": "#B1530D", "green": "#2B7345", "purple": "#6547A5", "red": "#B3372F", "teal": "#1A6C71", "yellow": "#806006", "gray": "#55606D"}
+_CYCLES = {"soft": SERIES, "line": SERIES, "flat": ["#4477AA", "#EE6677", "#228833", "#AA3377", "#CCBB44", "#66CCEE", "#8A93A0"],           # Paul Tol, bright
+           "tex": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#4D4D4D"], "mono": ["#000000", "#7A7A7A", "#4D4D4D", "#A6A6A6", "#000000", "#7A7A7A", "#4D4D4D"]}   # Okabe-Ito; greys
+_ACCENT = {"mono": "#000000", "tex": "#B2182B", "flat": "#B3372F"}
+_NOW = dict(look="soft")
+
+
+def accent(look=None):
+    """The one emphasis colour of a look (the current one by default). styles() gives it to your own method; on a canvas it is f.accent."""
+    return _ACCENT.get(look or _NOW["look"], OURS)
+
+
+def _dress(t, look):
+    """A tone as this look draws it. A dict passed by hand is left alone."""
+    if isinstance(t, dict): return t
+    q = _tone(t)
+    if t.startswith("#"): return dict(q, line="#1A1A1A") if look in ("tex", "mono") else q
+    if look == "line": return dict(q, fill="#FFFFFF", mid=q["fill"])
+    if look == "tex": return dict(q, fill="#FFFFFF" if t in ("white", "gray") else q["fill"], line="#1A1A1A")
+    if look == "flat": return q if t == "white" else dict(fill=FLAT[t], mid=q["mid"], line=FLAT[t], ink=q["ink"], on="#FFFFFF", sub="#EEF1F5")
+    if look == "mono": return dict(fill="#ECECEC" if t == "gray" else "#FFFFFF", mid="#CFCFCF", line="#000000", ink="#000000")
+    return q
+
+
 def shades(tone="blue", n=3):
     """n steps of one hue from light to dark, for an ORDERED quantity (depth, stiffness, data size). The lightest still reads as a line."""
     t = _tone(tone); a, b, c = (np.array(mpl.colors.to_rgb(t[k])) for k in ("mid", "line", "ink")); lo = a * 0.45 + b * 0.55
@@ -90,12 +124,16 @@ def _tone(t):
         return t
     if t in TONES:
         return TONES[t]
-    raise KeyError(f"unknown tone {t!r}; choose from {sorted(TONES)} or pass a dict(fill,mid,line,ink)")
+    if isinstance(t, str) and t.startswith("#"):
+        return dict(fill=t, mid=t, line=mpl.colors.to_hex(np.array(mpl.colors.to_rgb(t)) * 0.6), ink=INK)
+    raise KeyError(f"unknown tone {t!r}; choose from {sorted(TONES)}, give a fill as '#RRGGBB', or pass a dict(fill,mid,line,ink)")
 
 
 # ---------------------------------------------------------------- fonts and rc
 _SANS = ["Arial", "Helvetica", "Helvetica Neue", "Liberation Sans", "Nimbus Sans", "TeX Gyre Heros", "Noto Sans", "DejaVu Sans"]
 _SERIF = ["Times New Roman", "Times", "Liberation Serif", "Nimbus Roman", "TeX Gyre Termes", "STIXGeneral", "DejaVu Serif"]
+_MONO = ["Liberation Mono", "Courier New", "Menlo", "Consolas", "DejaVu Sans Mono"]
+_CMR = ["Latin Modern Roman", "LM Roman 10", "CMU Serif", "cmr10"]
 _CJK = ["Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "SimHei", "WenQuanYi Zen Hei", "Noto Sans CJK JP"]
 
 
@@ -103,26 +141,32 @@ def _have():
     return {f.name for f in _fm.fontManager.ttflist}
 
 
-def use(venue="neurips", family="sans", base=7.0, math="cm", grid=False, frame="open"):
-    """Set matplotlib defaults for a results plot at final size. Call before creating axes."""
-    have = _have()
-    names = [n for n in (_SANS if family == "sans" else _SERIF) if n in have][:1] or ["DejaVu Sans"]
-    names += [n for n in _CJK if n in have][:1]
+def _names(family):
+    have = _have(); pool = {"sans": _SANS, "serif": _SERIF, "mono": _MONO, "cm": _CMR + _SERIF}[family]
+    return ([n for n in pool if n in have][:1] or ["DejaVu Sans"]) + [n for n in _CJK if n in have][:1]
+
+
+def use(venue="neurips", family=None, base=7.0, math=None, grid=False, frame=None, look="soft"):
+    """Set matplotlib defaults for a results plot at final size. Call before creating axes. look: a key of LOOKS.
+    family: 'sans', 'serif' (Times, as in the three templates) or 'cm' (Computer Modern); math: matplotlib's mathtext font set."""
+    L = LOOKS[look]; family, math, frame = family or L["family"], math or L["math"], frame or L["frame"]; _NOW["look"] = look
+    names = _names(family); boxed = frame == "boxed"; dark = "#1A1A1A" if look in ("tex", "mono") else "#3A424D"
     small = max(6.0, base - 0.5)
     mpl.rcParams.update({
-        "font.family": names, "font.size": base, "mathtext.fontset": math,
+        "font.family": names, "font.size": base, "mathtext.fontset": math, "axes.formatter.use_mathtext": family == "cm",
         "axes.titlesize": base + 0.5, "axes.titleweight": "regular", "axes.titlepad": 4, "axes.labelsize": base,
         "axes.labelpad": 2.2, "xtick.labelsize": small, "ytick.labelsize": small, "legend.fontsize": small,
         "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.minor.width": 0.5,
         "ytick.minor.width": 0.5, "xtick.major.size": 2.2, "ytick.major.size": 2.2, "xtick.minor.size": 1.3,
-        "ytick.minor.size": 1.3, "xtick.major.pad": 2, "ytick.major.pad": 2, "axes.edgecolor": "#3A424D",
-        "axes.labelcolor": INK, "text.color": INK, "xtick.color": "#3A424D", "ytick.color": "#3A424D",
-        "xtick.labelcolor": INK, "ytick.labelcolor": INK, "axes.spines.top": frame == "boxed",
-        "axes.spines.right": frame == "boxed", "axes.grid": grid, "grid.color": "#E3E6EA", "grid.linewidth": 0.5,
+        "ytick.minor.size": 1.3, "xtick.major.pad": 2.6 if L["ticks"] == "in" else 2, "ytick.major.pad": 2.6 if L["ticks"] == "in" else 2, "axes.edgecolor": dark,
+        "xtick.direction": L["ticks"], "ytick.direction": L["ticks"], "xtick.top": boxed and L["ticks"] == "in", "ytick.right": boxed and L["ticks"] == "in",
+        "axes.labelcolor": INK, "text.color": INK, "xtick.color": dark, "ytick.color": dark,
+        "xtick.labelcolor": INK, "ytick.labelcolor": INK, "axes.spines.top": boxed,
+        "axes.spines.right": boxed, "axes.grid": grid, "grid.color": "#E3E6EA", "grid.linewidth": 0.5,
         "axes.axisbelow": True, "lines.linewidth": 1.2, "lines.markersize": 3.2, "lines.markeredgewidth": 0.0,
         "patch.linewidth": 0.6, "legend.frameon": False, "legend.handlelength": 1.6, "legend.handletextpad": 0.5,
         "legend.columnspacing": 1.1, "legend.borderaxespad": 0.3, "legend.labelspacing": 0.3,
-        "axes.prop_cycle": mpl.cycler(color=SERIES), "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
+        "axes.prop_cycle": mpl.cycler(color=_CYCLES[look]), "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
         "figure.dpi": 150, "savefig.dpi": 600, "savefig.bbox": "standard", "savefig.pad_inches": 0,
         "axes.unicode_minus": True, "path.simplify": False, "figure.constrained_layout.w_pad": 0.02, "figure.constrained_layout.h_pad": 0.02,
     })
@@ -216,16 +260,26 @@ def _rrect(x, y, w, h, r=3.0, corners=(1, 1, 1, 1)):
 class Fig:
     """A figure of exact printed width. height is in points."""
 
-    def __init__(self, venue="neurips", width="full", height=120, base=7.0, family="sans", math="cm", bg="white", **kw):
-        self.fonts = use(venue, family=family, base=base, math=math, **kw)
-        self.venue, self.base = venue, base
+    def __init__(self, venue="neurips", width="full", height=120, base=7.0, family=None, math=None, bg="white", look="soft", **kw):
+        self.fonts = use(venue, family=family, base=base, math=math, look=look, **kw)
+        self.venue, self.base, self.look, self.L, self.mono = venue, base, look, LOOKS[look], _names("mono")
         self.W, self.H = width_in(venue, width) * 72, float(height)
         self.fig = plt.figure(figsize=(self.W / 72, self.H / 72), facecolor=bg)
         self.ax = self.fig.add_axes([0, 0, 1, 1]); self.ax.set_xlim(0, self.W); self.ax.set_ylim(self.H, 0)
         self.ax.axis("off"); self.ax.patch.set_alpha(0)
         self.nodes, self.texts, self.links, self.axes, self.groups, self.notes, self.fills, self.thin, self.segs = [], [], [], [], [], [], [], [], []
+        self.marks, self.heads, self.kinds = [], [], []                 # icons and bars, arrow heads, and sets of fills that tell kinds apart: only for the checks
 
     # ---- low level
+    def _t(self, tone): return _dress(tone, self.look)
+
+    accent = property(lambda s: accent(s.look), doc="The emphasis colour of this look.")
+
+    def _pale(self, tone):
+        """A tone for containers: always pale, black strokes where the look is black and white."""
+        t = _tone(tone)
+        return dict(t, line="#1A1A1A", ink="#1A1A1A", fill="#F4F4F4" if self.look == "mono" else t["fill"]) if self.look in ("tex", "mono") and not isinstance(tone, dict) else t
+
     def _patch(self, path, fc="none", ec="none", lw=0.7, z=2, ls="-", alpha=None, cap="round", join="round", clip=None):
         p = PathPatch(path, facecolor=fc, edgecolor=ec, linewidth=lw if ec != "none" else 0, zorder=z, linestyle=ls,
                       alpha=alpha, capstyle=cap, joinstyle=join)
@@ -236,21 +290,21 @@ class Fig:
         return p
 
     def text(self, x, y, s, size=None, color=INK, ha="center", va="center", weight="normal", style="normal", rot=0,
-             z=6, box=None, role="text", adv=1.17):
+             z=6, box=None, role="text", adv=1.17, mono=False):
         """Place text. Lines are set on fixed baselines, so labels in a row line up whatever letters they hold.
         va: 'center' (optical centre of the capitals), 'top', 'bottom' (baseline of the last line)."""
         size = size or self.base; lines = [(k, size, color, weight) for k in str(s).split("\n")]
         if rot:
             t = self.ax.text(x, y, s, fontsize=size, color=color, ha=ha, va=va, fontweight=weight, fontstyle=style, rotation=rot, zorder=z, linespacing=1.12)
             self.texts.append(dict(ts=[t], s=s, size=size, box=box, role=role, color=color)); return self.texts[-1]
-        return self._lines(x, y, lines, ha, va, style, z, box, role, adv)
+        return self._lines(x, y, lines, ha, va, style, z, box, role, adv, mono)
 
-    def _lines(self, x, y, lines, ha="center", va="center", style="normal", z=6, box=None, role="text", adv=1.17):
+    def _lines(self, x, y, lines, ha="center", va="center", style="normal", z=6, box=None, role="text", adv=1.17, mono=False):
         cap = 0.716; gaps = [max(p[1], q[1]) * adv for p, q in zip(lines, lines[1:])]; total = cap * lines[0][1] + sum(gaps)
         yb = {"center": y - total / 2, "top": y, "bottom": y - total}[va] + cap * lines[0][1]; ts = []
         for i, (k, sz, c, w) in enumerate(lines):
             if i: yb += gaps[i - 1]
-            ts.append(self.ax.text(x, yb + _lift(k, sz), k, fontsize=sz, color=c, ha=ha, va="baseline", fontweight=w, fontstyle=style, zorder=z))
+            ts.append(self.ax.text(x, yb + _lift(k, sz), k, fontsize=sz, color=c, ha=ha, va="baseline", fontweight=w, fontstyle=style, zorder=z, **(dict(fontfamily=self.mono) if mono else {})))
         rec = dict(ts=ts, s=" ".join(k[0] for k in lines), size=min(k[1] for k in lines), box=box, role=role, color=lines[0][2])
         self.texts.append(rec); return rec
 
@@ -260,20 +314,22 @@ class Fig:
         if not B: return Bbox([[0, 0], [0, 0]])
         return Bbox([[min(min(b.x0, b.x1) for b in B), min(min(b.y0, b.y1) for b in B)], [max(max(b.x0, b.x1) for b in B), max(max(b.y0, b.y1) for b in B)]])
 
-    def measure(self, s, size=None, weight="normal", adv=1.17):
+    def measure(self, s, size=None, weight="normal", adv=1.17, mono=False):
         """(width, height) of a label in points; height counts capitals and line steps."""
         size = size or self.base; L = str(s).split("\n"); w = 0
         for k in L:
-            t = self.ax.text(0, 0, k or " ", fontsize=size, fontweight=weight); w = max(w, abs(self._bbox(t).width)); t.remove()
+            t = self.ax.text(0, 0, k or " ", fontsize=size, fontweight=weight, **(dict(fontfamily=self.mono) if mono else {})); w = max(w, abs(self._bbox(t).width)); t.remove()
         return w, 0.716 * size + (len(L) - 1) * adv * size
 
     # ---- boxes
-    def box(self, x, y, w, h, label="", tone="white", sub=None, r=3.0, size=None, weight="normal", lw=0.7, ls="-", solid=False,
+    def box(self, x, y, w, h, label="", tone="white", sub=None, r=None, size=None, weight="normal", lw=None, ls="-", solid=False,
             icon=None, icon_size=None, icon_pos="left", color=None, line=True, z=3, name=None, pad=4.0, shadow=False, align="center", corners=(1, 1, 1, 1), fill=None):
         """A module box. w='auto' fits the label. solid=True uses the mid tone. sub: second line, smaller and muted.
         fill: any colour instead of the tone's own; use fill="white" on a band of the same tone, where the box would vanish."""
-        t = _tone(tone); size = size or self.base
-        if fill: t = dict(t, fill=fill, mid=fill)
+        t = self._t(tone); size = size or self.base; r = self.L["r"] if r is None else r; lw = self.L["lw"] if lw is None else lw
+        if fill: t = dict(t, fill=fill, mid=fill, on=INK, sub=MUTED)
+        elif solid and self.look != "flat": t = dict(t, on=INK, sub=MUTED)
+        elif solid: t = dict(t, mid=t["fill"])
         isz = icon_size or size * 1.75
         if w == "auto":
             tw = max(self.measure(label, size, weight)[0] if label else 0, self.measure(sub, size - 0.5)[0] if sub else 0)
@@ -283,28 +339,28 @@ class Fig:
             self._patch(_rrect(x + 0.8, y + 1.0, w, h, r), fc="#000000", z=z - 0.1, alpha=0.10)
         self._patch(_rrect(x, y, w, h, r, corners), fc=t["mid"] if solid else t["fill"], ec=t["line"] if line else "none", lw=lw, z=z, ls=ls)
         self.nodes.append(n)
-        col = color or INK; L = [(k, size, col, weight) for k in label.split("\n")] if label else []
-        if sub: L += [(k, size - 0.5, MUTED, "normal") for k in sub.split("\n")]
+        col = color or t.get("on", INK); L = [(k, size, col, weight) for k in label.split("\n")] if label else []
+        if sub: L += [(k, size - 0.5, t.get("sub", MUTED), "normal") for k in sub.split("\n")]
         cx, cy = n.cx, n.cy
         if icon:
             if icon_pos == "left":
                 tw = max([self.measure(k[0], k[1], k[3])[0] for k in L] or [0]); tot = isz + (3 + tw if tw else 0)
                 ix = cx - tot / 2 if align == "center" else x + pad
-                self.icon(icon, ix, cy - isz / 2, isz, color=t["line"], z=z + 1); cx = ix + isz + 3 + (tw / 2 if align == "center" else 0)
+                self.icon(icon, ix, cy - isz / 2, isz, color=t.get("on", t["line"]), z=z + 1); cx = ix + isz + 3 + (tw / 2 if align == "center" else 0)
             else:
                 lh = 0.716 * L[0][1] + sum(max(p[1], q[1]) * 1.17 for p, q in zip(L, L[1:])) if L else 0
                 top = cy - (isz + (3.2 if L else 0) + lh) / 2
-                self.icon(icon, n.cx - isz / 2, top, isz, color=t["line"], z=z + 1); cy = top + isz + 3.2 + lh / 2
+                self.icon(icon, n.cx - isz / 2, top, isz, color=t.get("on", t["line"]), z=z + 1); cy = top + isz + 3.2 + lh / 2
         elif align != "center": cx = x + pad
         if L: self._lines(cx, cy, L, ha="center" if align == "center" else "left", z=z + 2, box=n)
         return n
 
     def stack(self, x, y, w, h, label="", n=3, dx=2.4, dy=2.4, **kw):
         """Several offset copies behind a box: a batch, an ensemble, video frames."""
-        t = _tone(kw.get("tone", "white")); r = kw.get("r", 3.0); z = kw.get("z", 3)
+        t = self._t(kw.get("tone", "white")); r = kw.get("r") if kw.get("r") is not None else self.L["r"]; z = kw.get("z", 3)
         if kw.get("fill"): t = dict(t, fill=kw["fill"])
         for i in range(n - 1, 0, -1):
-            self._patch(_rrect(x + i * dx, y - i * dy, w, h, r), fc=t["fill"], ec=t["line"], lw=kw.get("lw", 0.7), z=z - 0.05 * i)
+            self._patch(_rrect(x + i * dx, y - i * dy, w, h, r), fc=t["fill"], ec="#FFFFFF" if self.look == "flat" else t["line"], lw=kw.get("lw") or self.L["lw"], z=z - 0.05 * i)
         b = self.box(x, y, w, h, label, **kw)
         b.x, b.y, b.w, b.h = x, y - (n - 1) * dy, w + (n - 1) * dx, h + (n - 1) * dy; b.front = (x, y, w, h)
         cy0 = y + h / 2; b.port = lambda side, frac=None, _b=b: Node.port(_b, side, frac if frac is not None else ((cy0 - _b.y) / _b.h if side in "lr" else (x + w / 2 - _b.x) / _b.w))
@@ -322,7 +378,7 @@ class Fig:
     def sheet(self, x, y, w, h, label="", sub=None, tone="gray", copies=1, ear=5.0, pad=6.0, fill="white", va="center", lw=0.7, step=2.4, name=None, size=None):
         """A document: square corners, folded at the top right, text flush left. copies: sheets in the pile (they rise to the upper right).
         va='top' starts the text at the top and leaves the rest of the page free. (x, y, w, h) is the front sheet; ports sit on its centre lines."""
-        t = _tone(tone); d = step * (copies - 1)
+        t = self._t(tone); d = step * (copies - 1)
         for i in range(copies - 1, 0, -1): self._patch(_rrect(x + step * i, y - step * i, w, h, 0), fc=fill, ec=t["line"], lw=lw, z=3 - 0.05 * i)
         self._patch(_P([(x, y), (x + w - ear, y), (x + w, y + ear), (x + w, y + h), (x, y + h), (x, y)], [1, 2, 2, 2, 2, 79]), fc=fill, ec=t["line"], lw=lw, z=3)
         self._patch(_P([(x + w - ear, y), (x + w - ear, y + ear), (x + w, y + ear), (x + w - ear, y)], [1, 2, 2, 79]), fc=t["mid"], ec=t["line"], lw=lw, z=3.1)
@@ -341,9 +397,9 @@ class Fig:
             self.text(cx, box.y1 - foot, k, size, box=box)
         return out
 
-    def group(self, items, title="", tone="gray", style="tint", pad=(7, 7, 7, 7), r=5.0, title_pos="tl", size=None, weight="bold", lw=0.7, z=0.5, title_color=None):
+    def group(self, items, title="", tone="gray", style=None, pad=(7, 7, 7, 7), r=None, title_pos="tl", size=None, weight="bold", lw=0.7, z=0.5, title_color=None):
         """Container behind items. style: 'tint' (pale fill, no stroke), 'line' (tint + stroke) or 'dashed' (no fill)."""
-        size = size or self.base; t = _tone(tone)
+        size = size or self.base; t = self._pale(tone); style = style or self.L["group"]; r = self.L["r"] + 2 * (self.L["r"] > 0) if r is None else r
         items = items if isinstance(items, (list, tuple)) else [items]
         p = list((pad,) * 4 if isinstance(pad, (int, float)) else pad)
         if title and title_pos in ("tl", "tc"): p[1] += size + 3.0
@@ -362,7 +418,7 @@ class Fig:
 
     def cylinder(self, x, y, w, h, label="", tone="gray", size=None, lw=0.7, z=3, sub=None):
         """Database, replay buffer or memory."""
-        t = _tone(tone); e = min(5.0, h * 0.18); k = 0.5523
+        t = self._t(tone); e = min(5.0, h * 0.18); k = 0.5523
         a, b = w / 2, e / 2; cx = x + a; top, bot = y + b, y + h - b
         body = _P([(x, top), (x, bot), (x, bot + k * b), (cx - k * a, y + h), (cx, y + h), (cx + k * a, y + h), (x + w, bot + k * b), (x + w, bot), (x + w, top), (x, top)],
                   [1, 2, 4, 4, 4, 4, 4, 4, 2, 79])
@@ -371,13 +427,13 @@ class Fig:
                  [1] + [4] * 12)
         self._patch(lid, fc=t["mid"], ec=t["line"], lw=lw, z=z + 0.1)
         n = Node(x, y, w, h, label.replace("\n", " "), "box"); self.nodes.append(n)
-        sz = size or self.base; L = [(k, sz, INK, "normal") for k in label.split("\n") if k] + [(k, sz - 0.5, MUTED, "normal") for k in (sub or "").split("\n") if k]
+        sz = size or self.base; L = [(k, sz, t.get("on", INK), "normal") for k in label.split("\n") if k] + [(k, sz - 0.5, t.get("sub", MUTED), "normal") for k in (sub or "").split("\n") if k]
         if L: self._lines(cx, y + e + (h - e) / 2, L, box=n, z=z + 2)
         return n
 
     def bubble(self, x, y, w, h, label="", tone="blue", tail="l", size=None, z=3, align="left", pad=4.5):
         """Speech bubble for prompts and replies. tail: 'l' or 'r' (which bottom corner points out)."""
-        t = _tone(tone); r, k, y1 = 4.0, 4.0 * 0.4477, y + h; L, C = _P.LINETO, _P.CURVE4
+        t = self._t(tone); r, k, y1 = 4.0, 4.0 * 0.4477, y + h; L, C = _P.LINETO, _P.CURVE4
         v = [(x + r, y), (x + w - r, y), (x + w - k, y), (x + w, y + k), (x + w, y + r), (x + w, y1 - r), (x + w, y1 - k), (x + w - k, y1), (x + w - r, y1),
              (x + 6, y1), (x - 3.2, y1), (x, y1 - 7.5), (x, y + r), (x, y + k), (x + k, y), (x + r, y), (x + r, y)]
         if tail == "r": v = [(2 * x + w - p, q) for p, q in v]
@@ -387,9 +443,9 @@ class Fig:
         return n
 
     # ---- cards, stages and status chips (the quiet "paper card" look)
-    def band(self, x, y, w, h, title="", desc=None, tone="gray", style="tint", number=None, size=None, r=5.0, z=0.5, edge=False):
+    def band(self, x, y, w, h, title="", desc=None, tone="gray", style=None, number=None, size=None, r=None, z=0.5, edge=False):
         """Stage container placed by hand: pale fill, bold title, muted descriptor on the same line. edge=True adds a coloured left bar."""
-        t = _tone(tone); size = size or self.base + 0.5; n = Node(x, y, w, h, title or "band", "group"); self.groups.append(n)
+        t = self._pale(tone); style = style or self.L["group"]; r = self.L["r"] + 2 * (self.L["r"] > 0) if r is None else r; size = size or self.base + 0.5; n = Node(x, y, w, h, title or "band", "group"); self.groups.append(n)
         fc = "none" if style == "dashed" else t["fill"]; ec = "none" if style == "tint" else t["line"]
         p = self._patch(_rrect(x, y, w, h, r), fc=fc, ec=ec, lw=0.7, z=z, ls=(0, (3.2, 2.0)) if style == "dashed" else "-", cap="butt")
         if edge: self.ax.add_patch(Rectangle((x, y), 1.8, h, facecolor=t["line"], edgecolor="none", zorder=z + 0.1, clip_path=(p.get_path(), p.get_transform())))
@@ -402,7 +458,7 @@ class Fig:
 
     def card(self, x, y, w, h, title="", body=None, number=None, tone="white", size=None, r=3.0, z=2, lw=0.5, pad=5.0, line="#CDD3DB", name=None):
         """White card with a hairline border: bold title at the top left, muted body below it. Leaves the rest empty for drawings."""
-        size = size or self.base; t = _tone(tone); n = Node(x, y, w, h, name or title.replace("\n", " ") or "card", "box"); self.nodes.append(n)
+        size = size or self.base; t = self._t(tone); n = Node(x, y, w, h, name or title.replace("\n", " ") or "card", "box"); self.nodes.append(n)
         self._patch(_rrect(x, y, w, h, r), fc=t["fill"], ec=line if tone == "white" else t["line"], lw=lw, z=z)
         tx, ty = x + pad, y + pad + 0.36 * size + 0.6
         if number is not None: self.badge(tx + 3.4, ty, number, "gray", r=3.8, size=max(6.0, size - 1.0)); tx += 10
@@ -413,10 +469,10 @@ class Fig:
 
     def chip(self, x, y, label, tone="green", icon=None, size=None, h=None, anchor="l", z=4, solid=False, weight="bold", dashed=False):
         """Pill for a status, a tag or a rate. (x, y) is the middle of its left edge (anchor 'l'), its centre ('c') or its right edge ('r')."""
-        size = size or self.base - 0.5; t = _tone(tone); h = h or size * 1.75; ic = size * 1.05 if icon else 0
+        size = size or self.base - 0.5; t = self._t(tone); h = h or size * 1.75; ic = size * 1.05 if icon else 0
         w = self.measure(label, size, weight)[0] + (ic + 2.0 if icon else 0) + h * 0.95; x0 = {"l": x, "c": x - w / 2, "r": x - w}[anchor]
         self._patch(_rrect(x0, y - h / 2, w, h, h / 2), fc=t["line"] if solid else t["fill"], ec="none" if solid else t["line"], lw=0.6, z=z, ls=(0, (2.4, 1.6)) if dashed else "-", cap="butt")
-        n = Node(x0, y - h / 2, w, h, label, "box"); self.nodes.append(n); c = "#FFFFFF" if solid else t["ink"]
+        n = Node(x0, y - h / 2, w, h, label, "box"); self.nodes.append(n); c = "#FFFFFF" if solid else t.get("on", t["ink"])
         if icon: self.icon(icon, x0 + h * 0.42, y - ic / 2, ic, color=c, z=z + 1)
         self.text(x0 + h * 0.47 + (ic + 2.0 if icon else 0), y, label, size, c, ha="left", weight=weight, box=n, z=z + 1)
         return n
@@ -435,27 +491,34 @@ class Fig:
         return self.chip(x, y, s, tone, size=size or max(6.0, self.base - 1.0), anchor="c", weight="normal")
 
     # ---- small pieces
-    def tokens(self, x, y, n, size=6.0, gap=1.4, tone="blue", labels=None, vertical=False, fade=None, r=1.0, z=4, lw=0.5, ellipsis=None):
-        """A row (or column) of token squares. tone may be a list. ellipsis: index drawn as three dots."""
-        out = []
+    def tokens(self, x, y, n, size=None, gap=1.4, tone="blue", labels=None, vertical=False, fade=None, r=1.0, z=4, lw=0.5, ellipsis=None, width=None, pad=2.5, marks=None, weight="normal"):
+        """A row (or column) of token cells. tone may be a list, one per cell, to colour them by kind: accepted, rejected, new.
+        n: a number of squares (size 6), or a list of words: each cell is then as wide as its word plus `pad` on both sides, or `width` wide, and `size` (10.5) high.
+        labels: one or two letters per square; give size 9 or more. marks: 'check', 'x' or None per cell, so that the kinds still differ in grey.
+        ellipsis: index drawn as three dots. Returns a Node around them; its .cells are the Nodes of the tokens, in order."""
+        words = None if isinstance(n, (int, np.integer)) else [str(q) for q in n]; n = n if words is None else len(words); h = size or (6.0 if words is None else 10.5)
+        fs = min(self.base, h * 0.72) if words is None else self.base - 0.5; pick = lambda q, i: q[i % len(q)] if isinstance(q, (list, tuple)) else q; out = []; px, py = x, y; kinds = {}
         for i in range(n):
-            px, py = (x, y + i * (size + gap)) if vertical else (x + i * (size + gap), y)
+            w = h if words is None else width or self.measure(words[i], fs, pick(weight, i))[0] + 2 * pad + (8.5 if marks else 0)
             if ellipsis is not None and i == ellipsis:
                 for k in (-1, 0, 1):
-                    ox, oy = (0, k * size * 0.28) if vertical else (k * size * 0.28, 0)
-                    self.dot(px + size / 2 + ox, py + size / 2 + oy, 0.55, MUTED, z=z)
-                continue
-            t = _tone(tone[i % len(tone)] if isinstance(tone, (list, tuple)) else tone)
-            self._patch(_rrect(px, py, size, size, r), fc=t["mid"], ec=t["line"], lw=lw, z=z, alpha=None if fade is None else fade[i])
-            if labels: self.text(px + size / 2, py + size / 2, labels[i], min(self.base, size * 0.72), z=z + 1)
-            out.append(Node(px, py, size, size, "token", "token"))
-        g = union(out); g.name = "tokens"; g.kind = "box"; self.nodes.append(g)
+                    ox, oy = (0, k * h * 0.28) if vertical else (k * h * 0.28, 0)
+                    self.dot(px + w / 2 + ox, py + h / 2 + oy, 0.55, MUTED, z=z)
+            else:
+                t = self._t(pick(tone, i)); fc = t["fill"] if pick(tone, i) == "white" else t["mid"]; mk = marks[i] if marks else None; c = Node(px, py, w, h, words[i] if words else "token", "token"); out.append(c); kinds[str(pick(tone, i))] = (fc, mk)
+                self._patch(_rrect(px, py, w, h, r), fc=fc, ec=t["line"], lw=lw, z=z, alpha=None if fade is None else fade[i])
+                if words and words[i]: self.text(px + max(pad, 2.0) + 1.5 if marks else c.cx, c.cy, words[i], fs, ha="left" if marks else "center", weight=pick(weight, i), z=z + 1, box=c)
+                elif labels and not words: self.text(c.cx, c.cy, labels[i], fs, z=z + 1, box=c)
+                if mk: q = min(7.2, h * 0.9); self.icon(mk, (px + w - q - 1.8) if words else c.cx - q / 2, c.cy - q / 2, q, color=t["ink"], lw=0.9, z=z + 1)
+            if vertical: py += h + gap
+            else: px += w + gap
+        g = union(out); g.name = "tokens"; g.kind = "box"; g.cells = out; self.nodes.append(g); self.kinds.append(kinds)
         return g
 
-    def matrix(self, x, y, M, cell=5.0, cmap="Blues", vmin=None, vmax=None, edge="white", lw=0.5, z=4, frame=True):
+    def matrix(self, x, y, M, cell=5.0, cmap=None, vmin=None, vmax=None, edge="white", lw=0.5, z=4, frame=True):
         """A small matrix or attention map drawn from real or schematic values."""
         M = np.asarray(M, float); vmin = np.nanmin(M) if vmin is None else vmin; vmax = np.nanmax(M) if vmax is None else vmax
-        cm = mpl.colormaps[cmap] if isinstance(cmap, str) else cmap
+        cmap = cmap or ("Greys" if self.look == "mono" else "Blues"); cm = mpl.colormaps[cmap] if isinstance(cmap, str) else cmap
         for i in range(M.shape[0]):
             for j in range(M.shape[1]):
                 c = cm(0.0 if vmax == vmin else (M[i, j] - vmin) / (vmax - vmin))
@@ -466,18 +529,19 @@ class Fig:
 
     def cuboid(self, x, y, w, h, d=5.0, tone="blue", z=3, lw=0.6, label="", size=None):
         """Feature volume in oblique projection."""
-        t = _tone(tone); a, b = d * 0.75, d * 0.55
-        side = mpl.colors.to_hex(np.array(mpl.colors.to_rgb(t["mid"])) * 0.90)
+        t = self._t(tone); a, b = d * 0.75, d * 0.55
+        if self.look == "flat": t = dict(t, mid=t["fill"], fill=t["mid"], line="#FFFFFF")
+        side = mpl.colors.to_hex(np.array(mpl.colors.to_rgb(t["mid"])) * (0.90 if self.look != "flat" else 0.72))
         self._patch(_P([(x + w, y), (x + w + a, y - b), (x + w + a, y + h - b), (x + w, y + h), (x + w, y)], [1, 2, 2, 2, 79]), fc=side, ec=t["line"], lw=lw, z=z)
         self._patch(_P([(x, y), (x + a, y - b), (x + w + a, y - b), (x + w, y), (x, y)], [1, 2, 2, 2, 79]), fc=t["fill"], ec=t["line"], lw=lw, z=z)
         self._patch(_P([(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)], [1, 2, 2, 2, 79]), fc=t["mid"], ec=t["line"], lw=lw, z=z + 0.1)
         n = Node(x, y - b, w + a, h + b, label or "volume", "box"); self.nodes.append(n)
-        if label: self.text(x + w / 2, y + h / 2, label, size, box=n)
+        if label: self.text(x + w / 2, y + h / 2, label, size, t.get("on", INK), box=n)
         return n
 
     def op(self, x, y, s="+", r=4.6, tone="white", size=None, z=4):
         """Circle operator centred at (x, y): '+', 'x', 'c' (concatenate), or any short math."""
-        t = _tone(tone); n = Node(x - r, y - r, 2 * r, 2 * r, f"op {s}", "op"); self.nodes.append(n)
+        t = self._t(tone); n = Node(x - r, y - r, 2 * r, 2 * r, f"op {s}", "op"); self.nodes.append(n)
         self._patch(_P.circle((x, y), r), fc=t["fill"], ec=t["line"], lw=0.7, z=z); k = r * 0.5
         if s in ("+", "x"):
             q = [((-k, 0), (k, 0)), ((0, -k), (0, k))] if s == "+" else [((-k * .8, -k * .8), (k * .8, k * .8)), ((-k * .8, k * .8), (k * .8, -k * .8))]
@@ -490,7 +554,7 @@ class Fig:
 
     def badge(self, x, y, s, tone="gray", r=4.6, z=7, size=None, solid=True):
         """Numbered step marker centred at (x, y)."""
-        t = _tone(tone); self._patch(_P.circle((x, y), r), fc=(t["ink"] if tone in ("gray", "white") else t["line"]) if solid else t["fill"], ec="none" if solid else t["line"], lw=0.7, z=z)
+        t = self._t(tone); self._patch(_P.circle((x, y), r), fc=(t["ink"] if tone in ("gray", "white") else t["line"]) if solid else t["fill"], ec="none" if solid else t["line"], lw=0.7, z=z)
         n = Node(x - r, y - r, 2 * r, 2 * r, f"badge {s}", "badge")
         self.text(x, y, str(s), size or self.base - 0.5, "#FFFFFF" if solid else t["ink"], weight="bold", z=z + 1, box=n)
         return n
@@ -504,10 +568,11 @@ class Fig:
             q = s[1:]
             for i in range(0, len(q), 2): v.append((x + q[i] * k, y + q[i + 1] * k)); c.append(m[s[0]])
         self._patch(_P(v, c), fc=fill or "none", ec=color, lw=lw or max(0.6, size / 17.0), z=z)
-        return Node(x, y, size, size, f"icon {name}", "icon")
+        n = Node(x, y, size, size, f"icon {name}", "icon"); self.marks.append(n); return n
 
-    def image(self, img, x, y, w=None, h=None, r=2.0, border="#7B8592", lw=0.6, z=3, crop=True, name="image"):
-        """Photo or render, clipped to rounded corners. Give w, h or both; crop=True fills the box without distortion."""
+    def image(self, img, x, y, w=None, h=None, r=2.0, border="#7B8592", lw=0.6, z=3, crop=True, name="image", backdrop=False):
+        """Photo or render, clipped to rounded corners. Give w, h or both; crop=True fills the box without distortion.
+        backdrop=True: labels will lie on it (a scene that fills the panel), so the checker lets them."""
         A = plt.imread(img) if isinstance(img, (str, os.PathLike)) else np.asarray(img)
         ih, iw = A.shape[:2]
         if w is None: w = h * iw / ih
@@ -522,12 +587,12 @@ class Fig:
         if border: self._patch(_rrect(x, y, w, h, r), ec=border, lw=lw, z=z + 0.2)
         dpi = A.shape[1] / (w / 72)
         if dpi < 200: self.notes.append(f"{name}: only {dpi:.0f} dpi at this size (want 300)")
-        n = Node(x, y, w, h, name, "box"); self.nodes.append(n)
+        n = Node(x, y, w, h, name, "backdrop" if backdrop else "box"); self.nodes.append(n)
         return n
 
-    def plot(self, x, y, w, h, frame="open"):
+    def plot(self, x, y, w, h, frame=None):
         """Real matplotlib axes whose DATA AREA is the rectangle given in points."""
-        a = self.fig.add_axes([x / self.W, 1 - (y + h) / self.H, w / self.W, h / self.H], zorder=4); a.patch.set_alpha(0)
+        frame = frame or self.L["frame"]; a = self.fig.add_axes([x / self.W, 1 - (y + h) / self.H, w / self.W, h / self.H], zorder=4); a.patch.set_alpha(0)
         for s in ("top", "right"): a.spines[s].set_visible(frame == "boxed")
         if frame == "none":
             for s in a.spines.values(): s.set_visible(False)
@@ -536,10 +601,11 @@ class Fig:
         return a
 
     def fit(self, a, x, y, w, h):
-        """Move and shrink embedded axes until ticks, labels and titles all lie inside the rectangle. Call it after labelling."""
+        """Move and shrink embedded axes until tick labels and axis names lie inside the rectangle and the top of the DATA AREA is at y.
+        Titles set with tag() go above y, so panels fitted to one y line up. Call it after labelling."""
         for _ in range(4):
             self.fig.canvas.draw(); b = a.get_tightbbox(self.fig.canvas.get_renderer()).transformed(self.ax.transData.inverted()); p = a.get_position()
-            l, r_, t, bt = x - min(b.x0, b.x1), max(b.x0, b.x1) - (x + w), y - min(b.y0, b.y1), max(b.y0, b.y1) - (y + h)
+            l, r_, t, bt = x - min(b.x0, b.x1), max(b.x0, b.x1) - (x + w), y - (1 - p.y1) * self.H, max(b.y0, b.y1) - (y + h)
             if max(abs(l), abs(r_), abs(t), abs(bt)) < 0.15: break
             a.set_position([p.x0 + l / self.W, p.y0 + bt / self.H, p.width - (l + r_) / self.W, p.height - (t + bt) / self.H])
         return a
@@ -551,9 +617,12 @@ class Fig:
 
     # ---- connectors
     def _head(self, x, y, d, color, z, L=4.2, W=3.5):
+        if self.L["head"] == "latex": L, W, notch = L * 1.08, W * 0.84, 1.0
+        else: notch = 0.76
         ux, uy = {"r": (1, 0), "l": (-1, 0), "b": (0, 1), "t": (0, -1)}[d] if isinstance(d, str) else d
-        px, py = -uy, ux; bx, by = x - ux * L, y - uy * L; nx, ny = x - ux * L * 0.76, y - uy * L * 0.76
+        px, py = -uy, ux; bx, by = x - ux * L, y - uy * L; nx, ny = x - ux * L * notch, y - uy * L * notch
         self._patch(_P([(x, y), (bx + px * W / 2, by + py * W / 2), (nx, ny), (bx - px * W / 2, by - py * W / 2), (x, y)], [1, 2, 2, 2, 79]), fc=color, z=z, ec="none")
+        self.heads.append(((x, y), (bx, by), W))
 
     def link(self, a, b, label=None, route="auto", mid=0.5, via=None, style="solid", color=INK, lw=0.8, head="end", r=2.6,
              label_pos=0.5, label_side="auto", label_size=None, label_color=None, label_weight="normal", z=2.5):
@@ -586,7 +655,7 @@ class Fig:
         ends = {}
         for which, (tip, prev) in dict(end=(pts[-1], pts[-2]), start=(pts[0], pts[1])).items():
             L = math.hypot(tip[0] - prev[0], tip[1] - prev[1]); ends[which] = ((tip[0] - prev[0]) / L, (tip[1] - prev[1]) / L, L)
-        body = [tuple(p) for p in pts]; back = HL * 0.76
+        body = [tuple(p) for p in pts]; back = HL * (0.76 if self.L["head"] == "stealth" else 1.0)
         if head in ("end", "both"): u = ends["end"]; body[-1] = (pts[-1][0] - u[0] * back, pts[-1][1] - u[1] * back)
         if head in ("start", "both"): u = ends["start"]; body[0] = (pts[0][0] - u[0] * back, pts[0][1] - u[1] * back)
         ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]
@@ -622,13 +691,13 @@ class Fig:
         return self._comb(hub, tips, trunk, labels, True, "merge -> " + _nm(target), kw)
 
     def fan(self, source, targets, trunk=None, labels=None, **kw):
-        """One source feeding several targets: leaves the MIDDLE of its edge, splits on a trunk, enters each target's middle. trunk, labels: as in merge()."""
+        """One source feeding several targets: leaves the MIDDLE of its edge, splits on a trunk, enters each target's middle. trunk, labels: as in merge(). head="none" for a tree."""
         hub = self._ports(source, targets[0])[0]; tips = [self._ports(source, t)[1] for t in targets]
         return self._comb(hub, tips, trunk, labels, False, _nm(source) + " -> ", kw)
 
     def _comb(self, hub, tips, trunk, labels, inward, name, kw):
         """A trunk with one end on the hub and one on each tip. Every stretch is a single stroke, so corners close and dashes never double up."""
-        kw = dict(kw); lab = kw.pop("label", None); kw.pop("head", None); hor = hub.side in "lr"; r = kw.get("r", 2.6); eps = 0.05; recs = []
+        kw = dict(kw); lab = kw.pop("label", None); hd = kw.pop("head", "end") != "none"; hor = hub.side in "lr"; r = kw.get("r", 2.6); eps = 0.05; recs = []
         A = lambda p: p.x if hor else p.y                                     # position along the stem
         C = lambda p: p.y if hor else p.x                                     # position along the trunk
         at = lambda a, c: (a, c) if hor else (c, a)
@@ -639,6 +708,7 @@ class Fig:
         J = lambda c: Port(*at(t, c), hub.side)
 
         def stroke(p, q, via, head):                                          # p: the end at the tip, q: the end at the hub
+            head = head if hd else "none"
             rec = self.link(p, q, via=via, head=head, **kw) if inward else self.link(q, p, via=via[::-1] if via else None, head=head, **kw)
             if rec: rec["name"] = name + ("" if inward else getattr(p.node, "name", "") or "branch"); rec["part"] = True; recs.append(rec)
 
@@ -648,14 +718,14 @@ class Fig:
 
         order = sorted(tips, key=C); lo, hi = order[0], order[-1]; rest, stem = list(order), True
         if C(lo) < h - eps and C(hi) > h + eps:                               # tips on both sides: one stroke from the first to the last
-            rec = self.link(lo, hi, via=[at(t, C(lo)), at(t, C(hi))], head="none" if inward else "both", **kw); rec["name"] = name + "ends of the trunk"; rest = order[1:-1]
+            rec = self.link(lo, hi, via=[at(t, C(lo)), at(t, C(hi))], head="none" if inward or not hd else "both", **kw); rec["name"] = name + "ends of the trunk"; rest = order[1:-1]
         else:
             far = max(order, key=lambda p: abs(C(p) - h)); level = any(abs(C(p) - h) <= eps for p in order)
             if abs(C(far) - h) > eps:                                         # all on one side: one stroke runs round the corner
                 rest = [p for p in order if p is not far]; stem = level
                 stroke(far, J(h) if level else hub, [at(t, C(far))] + ([] if level else [at(t, h)]), "end" if (not level or not inward) else "none")
         if stem:
-            rec = self.link(J(h), hub, head="end", **kw) if inward else self.link(hub, J(h), head="none", **kw)
+            rec = self.link(J(h), hub, head="end" if hd else "none", **kw) if inward else self.link(hub, J(h), head="none", **kw)
             if rec: rec["name"] = name + "stem"; recs.append(rec)
         for p in rest: branch(p)
         size, col, side, w = kw.get("label_size"), kw.get("label_color") or _label_ink(kw.get("color", INK)), kw.get("label_side", "auto"), kw.get("label_weight", "normal")
@@ -679,43 +749,54 @@ class Fig:
         ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]
         return self._patch(_round_poly(list(pts), r), ec=color, lw=lw, z=z, ls=ls, cap="butt")
 
-    def key(self, items, x, y, size=None, gap=11.0, swatch=9.0):
-        """One-line key. items: (kind, label[, tone]) with kind 'solid', 'dashed', 'dotted' or 'box'."""
-        size = size or self.base - 0.5; cx = x
-        for it in items:
-            kind, lab = it[0], it[1]; tone = it[2] if len(it) > 2 else None
+    def key(self, items, x, y, size=None, gap=11.0, swatch=9.0, at=None):
+        """One-line key in the colours of this look. items: (kind, label[, tone[, mark]]) with kind 'solid', 'dashed', 'dotted' or 'box'.
+        mark: 'check' or 'x' inside a box, as tokens() draws it. at: one x per entry, to stand each under what it explains."""
+        size = size or self.base - 0.5; cx = x; kinds = {}; big = any(len(it) > 3 and it[3] for it in items)
+        for i, it in enumerate(items):
+            kind, lab = it[0], it[1]; tone = it[2] if len(it) > 2 else None; mk = it[3] if len(it) > 3 else None; cx = at[i] if at else cx
             if kind == "box":
-                t = _tone(tone or "gray"); self._patch(_rrect(cx, y - 2.8, 7.2, 5.6, 1.2), fc=t["mid"], ec=t["line"], lw=0.6, z=5); sw = 7.2
+                t = self._t(tone or "gray"); fc = t["fill"] if tone == "white" else t["mid"]; sw, h = (9.0, 8.0) if big else (7.2, 5.6); kinds[lab] = (fc, mk)
+                self._patch(_rrect(cx, y - h / 2, sw, h, min(1.2, self.L["r"])), fc=fc, ec=t["line"], lw=0.6, z=5)
+                if mk: self.icon(mk, cx + sw / 2 - 3.6, y - 3.6, 7.2, color=t["ink"], lw=0.9, z=5.2)
             else:
-                c = _tone(tone)["line"] if tone else INK; sw = swatch + 4
+                c = self._t(tone)["line"] if tone else INK; sw = swatch + 4
                 self.line([(cx, y), (cx + sw - 3.2, y)], c, 0.8, kind, z=5); self._head(cx + sw, y, "r", c, 5.1)
             self.text(cx + sw + 3, y, lab, size, ha="left"); cx += sw + 3 + self.measure(lab, size)[0] + gap
-        return cx - gap
+        self.kinds.append(kinds); return cx - gap
 
     # ---- text with marked spans (prompts, model outputs)
-    def rich(self, x, y, parts, size=None, z=6):
+    def rich(self, x, y, parts, size=None, z=6, mono=False, box=None):
         """One line of text in pieces. parts: strings or (string, dict(color, weight, style, bg, under)). (x, y) is the left end, optical centre."""
-        size = size or self.base; cx = x; ts = []; sp = self.measure("a b", size)[0] - self.measure("ab", size)[0]
+        size = size or self.base; cx = x; ts, tint, last = [], [], None; sp = self.measure("a b", size, mono=mono)[0] - self.measure("ab", size, mono=mono)[0]
         for q in parts:
             s_, o = (q, {}) if isinstance(q, str) else q
-            core = s_.strip(" "); lead, tail = len(s_) - len(s_.lstrip(" ")), len(s_) - len(s_.rstrip(" ")); cx += lead * sp
+            core = s_.strip(" "); lead, tail = len(s_) - len(s_.lstrip(" ")), len(s_) - len(s_.rstrip(" ")) if core else 0; cx += lead * sp
             if core:
-                w = self.measure(core, size, o.get("weight", "normal"))[0]
-                if o.get("bg"): self._patch(_rrect(cx - 1.4, y - size * 0.68, w + 2.8, size * 1.36, 1.5), fc=_tone(o["bg"])["mid"] if o["bg"] in TONES else o["bg"], z=z - 0.5)
+                w = self.measure(core, size, o.get("weight", "normal"), mono=mono)[0]
+                if o.get("bg"):
+                    e = min(1.4, max(0.0, (cx - last) / 2 - 0.2)) if last is not None else 1.4      # half the blank, less a hairline, where the word before is tinted too
+                    tint.append([cx - e, cx + w + 1.4, (self._t if self.look == "mono" else _tone)(o["bg"])["mid"] if o["bg"] in TONES else o["bg"]])
+                    if e < 1.4: tint[-2][1] = last + e
+                last = cx + w if o.get("bg") else None
                 if o.get("under"): self.line([(cx, y + size * 0.55), (cx + w, y + size * 0.55)], _tone(o["under"])["line"] if o["under"] in TONES else o["under"], 0.8, z=z, check=False)
-                ts.append(self.ax.text(cx, y + 0.358 * size + _lift(core, size), core, fontsize=size, color=o.get("color", INK), fontweight=o.get("weight", "normal"), fontstyle=o.get("style", "normal"), ha="left", va="baseline", zorder=z)); cx += w
+                ts.append(self.ax.text(cx, y + 0.358 * size + _lift(core, size), core, fontsize=size, color=o.get("color", INK), fontweight=o.get("weight", "normal"), fontstyle=o.get("style", "normal"), ha="left", va="baseline", zorder=z, **(dict(fontfamily=self.mono) if mono else {}))); cx += w
             cx += tail * sp
-        self.texts.append(dict(ts=ts, s="".join(q if isinstance(q, str) else q[0] for q in parts), size=size, box=None, role="rich", color=INK))
+        for a, b, c in tint: self._patch(_rrect(a, y - size * 0.68, b - a, size * 1.36, 1.5), fc=c, z=z - 0.5)
+        self.texts.append(dict(ts=ts, s="".join(q if isinstance(q, str) else q[0] for q in parts), size=size, box=box, role="rich", color=INK))
         return cx
 
-    def wrap(self, s, width, size=None, weight="normal"):
+    def wrap(self, s, width, size=None, weight="normal", mono=False):
         """Break a sentence into lines no wider than width points."""
-        out, cur = [], ""
-        for w in s.split():
-            t = (cur + " " + w).strip()
-            if cur and self.measure(t, size, weight)[0] > width: out.append(cur); cur = w
-            else: cur = t
-        return "\n".join(out + [cur])
+        out = []
+        for para in s.split("\n"):
+            cur = ""; pre = para[: len(para) - len(para.lstrip(" "))]                # code keeps its indent
+            for w in para.lstrip(" ").split(" "):
+                t = cur + " " + w if cur else w
+                if cur and self.measure(pre + t, size, weight, mono=mono)[0] > width: out.append(pre + cur); cur = w
+                else: cur = t
+            out.append(pre + cur)
+        return "\n".join(out)
 
     # ---- physical drawings: vectors, dimensions, contact elements (diagonals are fine here)
     def vec(self, x0, y0, x1, y1, label=None, color=INK, lw=1.0, size=None, at=0.55, side="auto", off=None, z=6, both=False):
@@ -862,20 +943,21 @@ def icons():
 
 
 # ---------------------------------------------------------------- results plots
-def panels(venue="neurips", width="full", height=110, ncols=1, nrows=1, base=7.0, family="sans", grid=False, frame="open", **kw):
+def panels(venue="neurips", width="full", height=110, ncols=1, nrows=1, base=7.0, family=None, grid=False, frame=None, look="soft", **kw):
     """Figure and axes for data panels at final size (height in points), with constrained layout."""
-    use(venue, family=family, base=base, grid=grid, frame=frame)
+    use(venue, family=family, base=base, grid=grid, frame=frame, look=look)
     return plt.subplots(nrows, ncols, figsize=(width_in(venue, width), height / 72), layout="constrained", **kw)
 
 
 def styles(names, ours=None):
     """One fixed colour, marker and dash per method. 'ours' gets the accent, a heavier line and the top layer."""
-    out, i = {}, 0
+    out, i = {}, 0; look = _NOW["look"]; cyc = _CYCLES[look]; hero = accent(look)
+    if look == "mono": cyc = ["#5A5A5A", "#8C8C8C"] * 4
     for n in names:
         if n == ours or (isinstance(ours, (list, tuple)) and n in ours):
-            out[n] = dict(color=OURS, marker="o", linestyle="-", linewidth=1.7, zorder=5)
+            out[n] = dict(color=hero, marker="o", linestyle="-", linewidth=1.7, zorder=5)
         else:
-            out[n] = dict(color=SERIES[i % len(SERIES)], marker=MARKERS[(i + 1) % len(MARKERS)], linestyle=DASHES[i % len(DASHES)], linewidth=1.1, zorder=3); i += 1
+            out[n] = dict(color=cyc[i % len(cyc)], marker=MARKERS[(i + 1) % len(MARKERS)], linestyle=DASHES[i % len(DASHES)], linewidth=1.1, zorder=3); i += 1
     return out
 
 
@@ -894,11 +976,11 @@ def tag(ax, letter, title=None, dx=0, size=None):
     """Panel letter (bold) and short title (regular) on one line above the axes, left aligned with the axes edge."""
     size = size or mpl.rcParams["axes.titlesize"]
     ax.annotate(f"({letter})", (0, 1), xytext=(dx, 5.5), xycoords="axes fraction", textcoords="offset points", fontsize=size, fontweight="bold", ha="left", va="baseline")
-    if title: ax.annotate(title, (0, 1), xytext=(dx + size * 1.75, 5.5), xycoords="axes fraction", textcoords="offset points", fontsize=size, ha="left", va="baseline")
+    if title: ax.annotate(title, (0, 1), xytext=(dx + size * 1.75, 5.5 - _lift(title, size)), xycoords="axes fraction", textcoords="offset points", fontsize=size, ha="left", va="baseline")
 
 
 def note(ax, s, xy, off=(0, 0), color=INK, ha="left", size=None, coords="data", weight="normal"):
-    """One line of text inside a plot, `off` points from xy to the optical centre of the text."""
+    """One line of text inside a plot. off: points from xy to the optical centre of the text, right and UP (on a Fig canvas y counts down)."""
     size = size or mpl.rcParams["legend.fontsize"]
     return ax.annotate(s, xy, xytext=(off[0], off[1] - 0.358 * size - _lift(s, size)), xycoords=coords, textcoords="offset points", ha=ha, va="baseline",
                        fontsize=size, color=color, fontweight=weight, annotation_clip=False, zorder=7)
@@ -957,3 +1039,9 @@ def finish(fig, path, venue="neurips", width="full", preview=None, proof=None, m
     if proof: _proof(fig, path, proof)
     from topconf_check import check_plot
     return check_plot(fig, path, width_in(venue, width), min_pt)
+
+
+# ---------------------------------------------------------------- more parts: theory, text, maps, statistics
+from topconf_parts import *                          # noqa: E402,F401,F403  adds methods to Fig and helpers for axes
+from topconf_parts import __all__ as _parts          # noqa: E402
+__all__ += _parts
