@@ -1,6 +1,6 @@
 # topconf-figure
 
-A Claude plugin that draws paper figures for ICML, NeurIPS and ICRA at their final printed size: overview diagrams, teasers, result panels and robotics figures.
+A Claude plugin that draws paper figures for ICML, NeurIPS and ICRA at their final printed size: overview diagrams, teasers, result panels and robotics figures. Its skill also installs in Codex, and its drawing library runs on its own.
 
 [中文说明](README.zh-CN.md)
 
@@ -20,14 +20,27 @@ It does not make up data, generate fake experiment photos, or copy a particular 
 
 ## Install
 
-In Claude Code:
+**Claude Code**
 
 ```
 /plugin marketplace add JingtingHuang-alb/topconf-figure
 /plugin install topconf-figure@topconf-figure
 ```
 
-It needs Python 3.9 or later with matplotlib 3.6 or later and numpy. Two of the examples also use pandas.
+**Codex**
+
+```
+codex plugin marketplace add JingtingHuang-alb/topconf-figure
+codex plugin add topconf-figure@topconf-figure
+```
+
+Codex loads the skill but not the sub-agent, so the model you talk to draws the figure itself from the same rules. Installing it and finding the skill were checked with Codex CLI 0.180.0. Drawing with it has not been tested.
+
+**ChatGPT**
+
+Upload the `skills/topconf-figure` folder as a skill. [OpenAI's help page](https://help.openai.com/en/articles/20001066), read in December 2026, lists skills for Business, Enterprise, Healthcare and Edu accounts. This route has not been tested.
+
+Every route needs Python 3.9 or later with matplotlib 3.6 or later and numpy. Two of the examples also use pandas.
 
 ## Use
 
@@ -37,11 +50,11 @@ Ask for a figure in your own words, for example:
 - Turn results.csv into a four-panel NeurIPS figure. Our method is called ...
 - Make this figure look like an ICRA first-page figure (attach the figure and the photos).
 
-The instructions inside the plugin are written in Chinese. Claude follows them whatever language you write in, and figure labels and captions are in English unless you ask otherwise.
+The instructions inside the plugin are written in Chinese. The model follows them whatever language you write in, and figure labels and captions are in English unless you ask otherwise.
 
 ## Use the drawing library alone
 
-`topconf.py` works without Claude. Every coordinate, size and line width is in points on the printed page, with the origin at the top left.
+`topconf.py` works without any AI model. Every coordinate, size and line width is in points on the printed page, with the origin at the top left.
 
 ```python
 import sys; sys.path.insert(0, "skills/topconf-figure/scripts")

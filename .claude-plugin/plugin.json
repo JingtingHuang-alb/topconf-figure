@@ -1,6 +1,6 @@
 {
   "name": "topconf-figure",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "顶会论文图专职画手：一个 sub-agent 加一套画法规则和绘图代码，按 ICML、NeurIPS、ICRA 的印刷尺寸画方法总览、首图、结果图和机器人图。",
   "author": {
     "name": "Albert Huang",

@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "A sub-agent and drawing library for ICML, NeurIPS and ICRA paper figures",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {

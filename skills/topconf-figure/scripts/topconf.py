@@ -23,7 +23,7 @@ from matplotlib.path import Path as _P
 from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.transforms import Bbox
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 _HERE = pathlib.Path(__file__).resolve().parent
 _ICONS = None
 logging.getLogger("fontTools").setLevel(logging.ERROR)

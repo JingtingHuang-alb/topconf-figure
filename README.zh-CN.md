@@ -1,6 +1,6 @@
 # topconf-figure
 
-专门画 ICML、NeurIPS、ICRA 论文图的 Claude 插件，按最终印刷尺寸画方法总览、首图、结果图和机器人图。
+专门画 ICML、NeurIPS、ICRA 论文图的 Claude 插件，按最终印刷尺寸画方法总览、首图、结果图和机器人图。里面的技能也能装进 Codex，绘图库可以单独用。
 
 [English](README.md)
 
@@ -20,14 +20,27 @@
 
 ## 安装
 
-在 Claude Code 里：
+**Claude Code**
 
 ```
 /plugin marketplace add JingtingHuang-alb/topconf-figure
 /plugin install topconf-figure@topconf-figure
 ```
 
-需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。
+**Codex**
+
+```
+codex plugin marketplace add JingtingHuang-alb/topconf-figure
+codex plugin add topconf-figure@topconf-figure
+```
+
+Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的模型自己照着同一套规则画。用 Codex 命令行 0.180.0 验证过能安装、能认出技能，画图效果没有测过。
+
+**ChatGPT**
+
+把 `skills/topconf-figure` 文件夹作为技能上传。[OpenAI 的帮助页](https://help.openai.com/en/articles/20001066)（2026 年 12 月查看）列出可以用技能的账号是 Business、Enterprise、Healthcare 和 Edu。这条路没有测过。
+
+三种装法都需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。
 
 ## 怎么用
 
@@ -37,7 +50,7 @@
 - 把 results.csv 排成 NeurIPS 满幅四联图，我们的方法叫……
 - 把这张图改得像 ICRA 的首图（附上图和照片）
 
-试画时一张图用了二十分钟出头，画完再提修改意见会快得多。绘图库 `topconf.py` 也可以脱离 Claude 单独用，写法见英文说明里的示例。
+试画时一张图用了二十分钟出头，画完再提修改意见会快得多。绘图库 `topconf.py` 不用任何 AI 也能单独跑，写法见英文说明里的示例。
 
 ## 规则从哪来
 

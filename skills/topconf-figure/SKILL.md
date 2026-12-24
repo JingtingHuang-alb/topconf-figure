@@ -21,7 +21,7 @@ description: 按 ICML、NeurIPS、ICRA 的印刷尺寸画论文图，并派专�
 不画什么：想放但这张图不讲的
 ```
 
-**二、派画手。** 会话里有 `figure-artist` 这种 agent（可能写作 `topconf-figure:figure-artist`）就用它；没有就用通用 agent，把 `agents/figure-artist.md` 的正文放在任务开头。任务里写全：契约、数据文件的绝对路径、技能目录的绝对路径、输出目录，以及三轮定稿、看图不超过八次的上限。用户没说要用 agent，或者只是改一处小地方，就自己画，流程一样。几张互不相关的图可以同时派几个画手，但配色表要先定好发给每一个。
+**二、派画手。** 会话里有 `figure-artist` 这种 agent（可能写作 `topconf-figure:figure-artist`）就用它；没有就用通用 agent，让它先读本技能的 `references/artist.md`。派不了 agent 的环境（比如 Codex 和 ChatGPT），自己照 `references/artist.md` 画，画完换成审稿人的眼光做第三步。任务里写全：契约、数据文件的绝对路径、技能目录的绝对路径、输出目录，以及三轮定稿、看图不超过八次的上限。用户没说要用 agent，或者只是改一处小地方，就自己画，流程一样。几张互不相关的图可以同时派几个画手，但配色表要先定好发给每一个。
 
 **三、审稿。** 画手交回来后，自己打开校样图，按 `references/review.md` 审。不看图不许说合格。有问题就写成具体修改单退回去，指明位置和改法，最多两轮；第三轮自己动手改。
 
@@ -36,6 +36,7 @@ description: 按 ICML、NeurIPS、ICRA 的印刷尺寸画论文图，并派专�
 | 曲线、柱、散点、热图、消融 | `references/plots.md` |
 | 真机照片、系统框图、胶片条、时间序列 | `references/robotics.md` |
 | 左边示意、右边数据的混合图 | `references/archetypes.md` 的 B，再读 `references/plots.md`；机器人的读 `references/robotics.md` |
+| 动手画之前，画手读 | `references/artist.md` |
 | 交图前 | `references/review.md` |
 | 想看证据或找范例论文 | `references/evidence.md` |
 
