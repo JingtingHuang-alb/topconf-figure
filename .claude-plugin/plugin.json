@@ -1,0 +1,20 @@
+{
+  "name": "topconf-figure",
+  "version": "0.1.0",
+  "description": "顶会论文图专职画手：一个 sub-agent 加一套画法规则和绘图代码，按 ICML、NeurIPS、ICRA 的印刷尺寸画方法总览、首图、结果图和机器人图。",
+  "author": {
+    "name": "Albert Huang",
+    "url": "https://github.com/JingtingHuang-alb"
+  },
+  "homepage": "https://github.com/JingtingHuang-alb/topconf-figure",
+  "repository": "https://github.com/JingtingHuang-alb/topconf-figure",
+  "license": "MIT",
+  "keywords": [
+    "figure",
+    "ICML",
+    "NeurIPS",
+    "ICRA",
+    "matplotlib",
+    "论文配图"
+  ]
+}
