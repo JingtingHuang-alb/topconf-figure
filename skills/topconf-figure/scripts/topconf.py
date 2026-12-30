@@ -14,7 +14,7 @@ on the page, a box that is 60 wide is 60 pt wide. Never scale the saved file.
 Needs matplotlib >= 3.6 and numpy. If pymupdf or pdftoppm is there, previews are rendered from the saved PDF, so they show what is printed.
 """
 from __future__ import annotations
-import json, logging, math, os, pathlib, shutil, subprocess
+import functools, json, logging, math, os, pathlib, re, shutil, subprocess
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -23,7 +23,7 @@ from matplotlib.path import Path as _P
 from matplotlib.patches import PathPatch, Rectangle
 from matplotlib.transforms import Bbox
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 _HERE = pathlib.Path(__file__).resolve().parent
 _ICONS = None
 logging.getLogger("fontTools").setLevel(logging.ERROR)
@@ -103,6 +103,11 @@ def shades(tone="blue", n=3):
     return out
 
 
+def _tidy(s):
+    """mathtext sets a lone star, plus or minus in an index as an operator, with air around it; braces make it a plain mark."""
+    return re.sub(r"([\^_])([*+\-])", r"\1{\2}", s) if "$" in s else s
+
+
 def _lift(s, size, family=None):
     """How far matplotlib raises math in vector files (it rounds the math box up to a whole point)."""
     if "$" not in s: return 0.0
@@ -168,7 +173,7 @@ def use(venue="neurips", family=None, base=7.0, math=None, grid=False, frame=Non
         "legend.columnspacing": 1.1, "legend.borderaxespad": 0.3, "legend.labelspacing": 0.3,
         "axes.prop_cycle": mpl.cycler(color=_CYCLES[look]), "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
         "figure.dpi": 150, "savefig.dpi": 600, "savefig.bbox": "standard", "savefig.pad_inches": 0,
-        "axes.unicode_minus": True, "path.simplify": False, "figure.constrained_layout.w_pad": 0.02, "figure.constrained_layout.h_pad": 0.02,
+        "axes.unicode_minus": True, "path.simplify": False, "text.hinting": "no_hinting", "figure.constrained_layout.w_pad": 0.02, "figure.constrained_layout.h_pad": 0.02,
     })
     return names
 
@@ -252,15 +257,17 @@ def _rrect(x, y, w, h, r=3.0, corners=(1, 1, 1, 1)):
          (x + w, y + h - q[2]), (x + w, y + h - q[2] + z[2]), (x + w - q[2] + z[2], y + h), (x + w - q[2], y + h),
          (x + q[3], y + h), (x + q[3] - z[3], y + h), (x, y + h - q[3] + z[3]), (x, y + h - q[3]),
          (x, y + q[0]), (x, y + q[0] - z[0]), (x + q[0] - z[0], y), (x + q[0], y), (x + q[0], y)]
-    L, C = _P.LINETO, _P.CURVE4
-    return _P(v, [_P.MOVETO, L, C, C, C, L, C, C, C, L, C, C, C, L, C, C, C, _P.CLOSEPOLY])
+    L, C = _P.LINETO, _P.CURVE4; p = _P(v, [_P.MOVETO, L, C, C, C, L, C, C, C, L, C, C, C, L, C, C, C, _P.CLOSEPOLY]); p._rr = (x, y, w, h, r) if all(corners) else None
+    return p
 
 
 # ---------------------------------------------------------------- the canvas
 class Fig:
     """A figure of exact printed width. height is in points."""
+    _combing, _parts = False, ()
 
-    def __init__(self, venue="neurips", width="full", height=120, base=7.0, family=None, math=None, bg="white", look="soft", **kw):
+    def __init__(self, venue="neurips", width="full", height=120, base=7.0, family=None, math=None, bg="white", look="soft", contract=None, source=None, **kw):
+        """contract: a file or dict that lists what the figure must show; source: the paper's text. With them, save() also checks the content (topconf_contract.py)."""
         self.fonts = use(venue, family=family, base=base, math=math, look=look, **kw)
         self.venue, self.base, self.look, self.L, self.mono = venue, base, look, LOOKS[look], _names("mono")
         self.W, self.H = width_in(venue, width) * 72, float(height)
@@ -269,6 +276,28 @@ class Fig:
         self.ax.axis("off"); self.ax.patch.set_alpha(0)
         self.nodes, self.texts, self.links, self.axes, self.groups, self.notes, self.fills, self.thin, self.segs = [], [], [], [], [], [], [], [], []
         self.marks, self.heads, self.kinds = [], [], []                 # icons and bars, arrow heads, and sets of fills that tell kinds apart: only for the checks
+        self.flows, self.bound, self.prims, self._mute, self.bg = [], {}, [], False, bg      # who leads to whom, which shapes stand for which part, and every primitive
+        self.contract = self.source = None
+        if contract is not None or source is not None:
+            from topconf_contract import Contract, Source
+            self.contract, self.source = Contract.load(contract), Source.load(source)
+
+    # ---- what a drawing means
+    def bind(self, id, *things):
+        """Say that these shapes are part `id` of the contract; returns the first, so it can wrap a call: enc = f.bind("enc", f.box(...)).
+        A box whose label is the part's own name needs no bind(). Use it for parts drawn from several pieces, by icons, images, plots or free shapes."""
+        from topconf_contract import _shape
+        got = [n for t in things for n in _shape(t)]
+        if not got: raise ValueError(f"bind('{id}'): nothing there has a position; pass a Node, or area(x, y, w, h)")
+        self.bound.setdefault(id, []).extend(got); return things[0]
+
+    def area(self, x, y, w, h, name=""):
+        """An invisible Node around a drawing made of free shapes, to bind() or to link() to. Not checked as a box."""
+        return Node(x, y, w, h, name, "area")
+
+    def means(self, a, b, pts=None):
+        """An arrow drawn by hand (line, vec, image) that leads from a to b, for the contract check."""
+        self.flows.append(dict(a=a, b=b, head="end", pts=pts)); return self
 
     # ---- low level
     def _t(self, tone): return _dress(tone, self.look)
@@ -284,6 +313,8 @@ class Fig:
         p = PathPatch(path, facecolor=fc, edgecolor=ec, linewidth=lw if ec != "none" else 0, zorder=z, linestyle=ls,
                       alpha=alpha, capstyle=cap, joinstyle=join)
         self.ax.add_patch(p)
+        if self._mute: self._parts.append(p)
+        else: self.prims.append(dict(kind="path", path=path, fc=fc, ec=ec, lw=lw if ec != "none" else 0, z=z, ls=ls, alpha=alpha, cap=cap, art=p, clip=clip is not None))
         if fc != "none" and alpha is None: self.fills.append((z, len(self.fills), path.get_extents(), mpl.colors.to_hex(fc)))
         if ec != "none" and lw and lw < 0.499: self.thin.append(lw)
         if clip is not None: p.set_clip_path(clip)
@@ -293,20 +324,20 @@ class Fig:
              z=6, box=None, role="text", adv=1.17, mono=False):
         """Place text. Lines are set on fixed baselines, so labels in a row line up whatever letters they hold.
         va: 'center' (optical centre of the capitals), 'top', 'bottom' (baseline of the last line)."""
-        size = size or self.base; lines = [(k, size, color, weight) for k in str(s).split("\n")]
+        size = size or self.base; s = _tidy(str(s)); lines = [(k, size, color, weight) for k in s.split("\n")]
         if rot:
             t = self.ax.text(x, y, s, fontsize=size, color=color, ha=ha, va=va, fontweight=weight, fontstyle=style, rotation=rot, zorder=z, linespacing=1.12)
-            self.texts.append(dict(ts=[t], s=s, size=size, box=box, role=role, color=color)); return self.texts[-1]
+            self.texts.append(dict(ts=[t], s=s, size=size, box=box, role=role, color=color)); self.prims.append(dict(kind="text", x=x, y=y, lines=lines, ha=ha, va=va, rot=rot, z=z, style=style, mono=False, rec=self.texts[-1])); return self.texts[-1]
         return self._lines(x, y, lines, ha, va, style, z, box, role, adv, mono)
 
     def _lines(self, x, y, lines, ha="center", va="center", style="normal", z=6, box=None, role="text", adv=1.17, mono=False):
-        cap = 0.716; gaps = [max(p[1], q[1]) * adv for p, q in zip(lines, lines[1:])]; total = cap * lines[0][1] + sum(gaps)
+        lines = [(_tidy(k[0]), *k[1:]) for k in lines]; cap = 0.716; gaps = [max(p[1], q[1]) * adv for p, q in zip(lines, lines[1:])]; total = cap * lines[0][1] + sum(gaps)
         yb = {"center": y - total / 2, "top": y, "bottom": y - total}[va] + cap * lines[0][1]; ts = []
         for i, (k, sz, c, w) in enumerate(lines):
             if i: yb += gaps[i - 1]
             ts.append(self.ax.text(x, yb + _lift(k, sz), k, fontsize=sz, color=c, ha=ha, va="baseline", fontweight=w, fontstyle=style, zorder=z, **(dict(fontfamily=self.mono) if mono else {})))
         rec = dict(ts=ts, s=" ".join(k[0] for k in lines), size=min(k[1] for k in lines), box=box, role=role, color=lines[0][2])
-        self.texts.append(rec); return rec
+        self.texts.append(rec); self.prims.append(dict(kind="text", x=x, y=ts[0].get_position()[1], lines=lines, ha=ha, va="baseline", rot=0, z=z, style=style, mono=mono, rec=rec, step=gaps)); return rec
 
     def _bbox(self, rec):
         r = self.fig.canvas.get_renderer(); inv = self.ax.transData.inverted()
@@ -316,7 +347,7 @@ class Fig:
 
     def measure(self, s, size=None, weight="normal", adv=1.17, mono=False):
         """(width, height) of a label in points; height counts capitals and line steps."""
-        size = size or self.base; L = str(s).split("\n"); w = 0
+        size = size or self.base; L = _tidy(str(s)).split("\n"); w = 0
         for k in L:
             t = self.ax.text(0, 0, k or " ", fontsize=size, fontweight=weight, **(dict(fontfamily=self.mono) if mono else {})); w = max(w, abs(self._bbox(t).width)); t.remove()
         return w, 0.716 * size + (len(L) - 1) * adv * size
@@ -582,7 +613,7 @@ class Fig:
             if iw / ih > ar: k = int(round(ih * ar)); o = (iw - k) // 2; A = A[:, o:o + k]
             else: k = int(round(iw / ar)); o = (ih - k) // 2; A = A[o:o + k]
         clip = self._patch(_rrect(x, y, w, h, r), ec="none", z=z)
-        im = self.ax.imshow(A, extent=(x, x + w, y + h, y), zorder=z, interpolation="lanczos", aspect="auto"); im.set_clip_path(clip)
+        im = self.ax.imshow(A, extent=(x, x + w, y + h, y), zorder=z, interpolation="lanczos", aspect="auto"); im.set_clip_path(clip); self.prims.append(dict(kind="image", img=A, x=x, y=y, w=w, h=h, r=r, z=z))
         self.ax.set_xlim(0, self.W); self.ax.set_ylim(self.H, 0)
         if border: self._patch(_rrect(x, y, w, h, r), ec=border, lw=lw, z=z + 0.2)
         dpi = A.shape[1] / (w / 72)
@@ -597,7 +628,7 @@ class Fig:
         if frame == "none":
             for s in a.spines.values(): s.set_visible(False)
             a.set_xticks([]); a.set_yticks([])
-        self.axes.append(a); a._tc_node = Node(x, y, w, h, "plot", "axes")
+        self.axes.append(a); a._tc_node = Node(x, y, w, h, "plot", "axes"); self.prims.append(dict(kind="axes", ax=a, z=4))
         return a
 
     def fit(self, a, x, y, w, h):
@@ -625,12 +656,13 @@ class Fig:
         self.heads.append(((x, y), (bx, by), W))
 
     def link(self, a, b, label=None, route="auto", mid=0.5, via=None, style="solid", color=INK, lw=0.8, head="end", r=2.6,
-             label_pos=0.5, label_side="auto", label_size=None, label_color=None, label_weight="normal", z=2.5):
+             label_pos=0.5, label_side="auto", label_size=None, label_color=None, label_weight="normal", label_at=None, z=2.5):
         """Right-angle connector from a to b (Nodes or Ports). Heads touch the edge.
 
         route: 'auto', 'hvh', 'vhv', 'hv', 'vh'. mid: where the jog sits, 0..1. via: explicit corner points.
         style: 'solid', 'dashed' or 'dotted'. head: 'end', 'both', 'start' or 'none'. A heavier lw brings a larger head.
         label_side: above a horizontal line and right of a vertical one unless you say 'below' or 'left'.
+        label_at: where along the line the label is centred, in points (x on a horizontal line, y on a vertical one), so that labels of neighbouring arrows line up.
         """
         pa, pb = self._ports(a, b); k = max(0.0, lw - 0.8); HL, HW = 4.2 + 1.8 * k, 3.5 + 1.9 * k
         p0, p1 = (pa.x, pa.y), (pb.x, pb.y)
@@ -658,19 +690,29 @@ class Fig:
         body = [tuple(p) for p in pts]; back = HL * (0.76 if self.L["head"] == "stealth" else 1.0)
         if head in ("end", "both"): u = ends["end"]; body[-1] = (pts[-1][0] - u[0] * back, pts[-1][1] - u[1] * back)
         if head in ("start", "both"): u = ends["start"]; body[0] = (pts[0][0] - u[0] * back, pts[0][1] - u[1] * back)
-        ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]
+        ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]; self._mute, self._parts = True, []
         self._patch(_round_poly(body, r), ec=color, lw=lw, z=z, ls=ls, cap="butt" if style != "dotted" else "round")
         if head in ("end", "both"): self._head(*pts[-1], ends["end"][:2], color, z + 0.1, HL, HW)
         if head in ("start", "both"): self._head(*pts[0], ends["start"][:2], color, z + 0.1, HL, HW)
+        self._mute = False; self.prims.append(dict(kind="link", pts=pts, a=pa.node, b=pb.node, head=head, color=color, lw=lw, style=style, r=r, z=z, arts=self._parts))
         rec = dict(pts=pts, a=pa.node, b=pb.node, name=f"{_nm(a)} -> {_nm(b)}", head=head); self.links.append(rec)
-        if label: rec["label"] = self._link_label(pts, label, label_pos, label_side, label_size, label_color or _label_ink(color), label_weight, lw)
+        if not self._combing: self.flows.append(dict(a=pa.node, b=pb.node, head=head, pts=pts, rec=rec))
+        if label: rec["label"] = self._link_label(pts, label, label_pos, label_side, label_size, label_color or _label_ink(color), label_weight, lw, label_at)
         return rec
 
-    def _link_label(self, pts, s, pos, side, size, color, weight="normal", lw=0.8):
+    def _link_label(self, pts, s, pos, side, size, color, weight="normal", lw=0.8, at=None):
         seg = [(math.hypot(q[0] - p[0], q[1] - p[1]), p, q) for p, q in zip(pts, pts[1:])]
         _, p, q = max(seg, key=lambda k: k[0]); size = size or self.base - 0.5
-        x, y = p[0] + (q[0] - p[0]) * pos, p[1] + (q[1] - p[1]) * pos; w, h = self.measure(s, size, weight); off = 2.4 + 2.2 * max(0.0, lw - 0.8)
-        if abs(p[1] - q[1]) < 0.05: return self.text(x, y + (h / 2 + off if side in ("below", "b") else -h / 2 - off), s, size, color, weight=weight, role="linklabel")
+        x, y = p[0] + (q[0] - p[0]) * pos, p[1] + (q[1] - p[1]) * pos
+        if at is not None: x, y = (at, y) if abs(p[1] - q[1]) < 0.05 else (x, at)
+        w, h = self.measure(s, size, weight); off = 2.4 + 2.2 * max(0.0, lw - 0.8)
+        if abs(p[1] - q[1]) < 0.05:
+            rec = self.text(x, y + (h / 2 + off if side in ("below", "b") else -h / 2 - off), s, size, color, weight=weight, role="linklabel")
+            low = 1.3 - (y - lw / 2 - self._bbox(rec).y1)                      # a letter that hangs below the line of writing must not touch the arrow
+            if side not in ("below", "b") and 0 < low < 4:
+                for t in rec["ts"]: t.set_y(t.get_position()[1] - low)
+                self.prims[-1]["y"] -= low
+            return rec
         left = side in ("left", "l")
         return self.text(x + (-off - w / 2 if left else off + w / 2), y, s, size, color, weight=weight, role="linklabel")
 
@@ -684,20 +726,25 @@ class Fig:
         else: sa, sb = ("b", "t") if by0 >= ay1 - 0.01 else ("t", "b")
         return a if isinstance(a, Port) else a.port(sa), b if isinstance(b, Port) else b.port(sb)
 
+    def _side(self, many, one):
+        """The edges a trunk uses: all of the many leave (or are entered) on one and the same side, the one that faces the other end."""
+        U = union([m.node if isinstance(m, Port) and m.node else m for m in many]) if all(isinstance(m, (Node, Port)) for m in many) else many[0]
+        pu, po = self._ports(U, one); return [m if isinstance(m, Port) else m.port(pu.side) for m in many], po
+
     def merge(self, sources, target, trunk=None, labels=None, **kw):
         """Several sources joining one trunk that enters the MIDDLE of the target's edge. One arrowhead.
         trunk: where the trunk runs (x for side entries, y for entries from above or below). labels: one short text per source, beside its own branch."""
-        tips = [self._ports(s, target)[0] for s in sources]; hub = self._ports(sources[0], target)[1]
+        tips, hub = self._side(sources, target)
         return self._comb(hub, tips, trunk, labels, True, "merge -> " + _nm(target), kw)
 
     def fan(self, source, targets, trunk=None, labels=None, **kw):
         """One source feeding several targets: leaves the MIDDLE of its edge, splits on a trunk, enters each target's middle. trunk, labels: as in merge(). head="none" for a tree."""
-        hub = self._ports(source, targets[0])[0]; tips = [self._ports(source, t)[1] for t in targets]
+        tips, hub = self._side(targets, source)
         return self._comb(hub, tips, trunk, labels, False, _nm(source) + " -> ", kw)
 
     def _comb(self, hub, tips, trunk, labels, inward, name, kw):
         """A trunk with one end on the hub and one on each tip. Every stretch is a single stroke, so corners close and dashes never double up."""
-        kw = dict(kw); lab = kw.pop("label", None); hd = kw.pop("head", "end") != "none"; hor = hub.side in "lr"; r = kw.get("r", 2.6); eps = 0.05; recs = []
+        kw = dict(kw); lab = kw.pop("label", None); hd = kw.pop("head", "end") != "none"; hor = hub.side in "lr"; r = kw.get("r", 2.6); eps = 0.05; recs = []; self._combing = True
         A = lambda p: p.x if hor else p.y                                     # position along the stem
         C = lambda p: p.y if hor else p.x                                     # position along the trunk
         at = lambda a, c: (a, c) if hor else (c, a)
@@ -728,6 +775,10 @@ class Fig:
             rec = self.link(J(h), hub, head="end" if hd else "none", **kw) if inward else self.link(hub, J(h), head="none", **kw)
             if rec: rec["name"] = name + "stem"; recs.append(rec)
         for p in rest: branch(p)
+        self._combing = False
+        if hd:
+            for p in tips:
+                q = [(p.x, p.y), at(t, C(p)), at(t, h), (hub.x, hub.y)]; self.flows.append(dict(a=p.node, b=hub.node, head="end", pts=q) if inward else dict(a=hub.node, b=p.node, head="end", pts=q[::-1]))
         size, col, side, w = kw.get("label_size"), kw.get("label_color") or _label_ink(kw.get("color", INK)), kw.get("label_side", "auto"), kw.get("label_weight", "normal")
         if lab: self._link_label([at(t, h), (hub.x, hub.y)], lab, 0.5, side, size, col, w, kw.get("lw", 0.8))
         for p, z in zip(tips, labels or []):
@@ -747,7 +798,7 @@ class Fig:
     def line(self, pts, color=INK, lw=0.7, style="solid", z=2, r=0, check=True):
         if check: self._reg("line", *pts)
         ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]
-        return self._patch(_round_poly(list(pts), r), ec=color, lw=lw, z=z, ls=ls, cap="butt")
+        return self._patch(_round_poly(list(pts), r), ec=color, lw=lw, z=z, ls=ls, cap="round" if style == "dotted" else "butt")
 
     def key(self, items, x, y, size=None, gap=11.0, swatch=9.0, at=None):
         """One-line key in the colours of this look. items: (kind, label[, tone[, mark]]) with kind 'solid', 'dashed', 'dotted' or 'box'.
@@ -766,21 +817,26 @@ class Fig:
         self.kinds.append(kinds); return cx - gap
 
     # ---- text with marked spans (prompts, model outputs)
-    def rich(self, x, y, parts, size=None, z=6, mono=False, box=None):
-        """One line of text in pieces. parts: strings or (string, dict(color, weight, style, bg, under)). (x, y) is the left end, optical centre."""
-        size = size or self.base; cx = x; ts, tint, last = [], [], None; sp = self.measure("a b", size, mono=mono)[0] - self.measure("ab", size, mono=mono)[0]
+    def rich(self, x, y, parts, size=None, z=6, mono=False, box=None, ha="left"):
+        """One line of text in pieces. parts: strings or (string, dict(color, weight, style, size, bg, under)). (x, y) is the left end (ha: or the 'center', or the 'right' end), optical centre of the capitals."""
+        size = size or self.base; ts, tint, last = [], [], None; sp = self.measure("a b", size, mono=mono)[0] - self.measure("ab", size, mono=mono)[0]
+        if ha != "left":
+            wide = 0
+            for q in parts: s_, o = (q, {}) if isinstance(q, str) else q; core = s_.strip(" "); wide += (len(s_) - len(core)) * sp + (self.measure(core, o.get("size", size), o.get("weight", "normal"), mono=mono)[0] if core else 0)
+            x -= wide * dict(center=0.5, right=1.0)[ha]
+        cx = x
         for q in parts:
             s_, o = (q, {}) if isinstance(q, str) else q
-            core = s_.strip(" "); lead, tail = len(s_) - len(s_.lstrip(" ")), len(s_) - len(s_.rstrip(" ")) if core else 0; cx += lead * sp
+            core = _tidy(s_.strip(" ")); fs = o.get("size", size); lead, tail = len(s_) - len(s_.lstrip(" ")), len(s_) - len(s_.rstrip(" ")) if core else 0; cx += lead * sp
             if core:
-                w = self.measure(core, size, o.get("weight", "normal"), mono=mono)[0]
+                w = self.measure(core, fs, o.get("weight", "normal"), mono=mono)[0]
                 if o.get("bg"):
                     e = min(1.4, max(0.0, (cx - last) / 2 - 0.2)) if last is not None else 1.4      # half the blank, less a hairline, where the word before is tinted too
                     tint.append([cx - e, cx + w + 1.4, (self._t if self.look == "mono" else _tone)(o["bg"])["mid"] if o["bg"] in TONES else o["bg"]])
                     if e < 1.4: tint[-2][1] = last + e
                 last = cx + w if o.get("bg") else None
                 if o.get("under"): self.line([(cx, y + size * 0.55), (cx + w, y + size * 0.55)], _tone(o["under"])["line"] if o["under"] in TONES else o["under"], 0.8, z=z, check=False)
-                ts.append(self.ax.text(cx, y + 0.358 * size + _lift(core, size), core, fontsize=size, color=o.get("color", INK), fontweight=o.get("weight", "normal"), fontstyle=o.get("style", "normal"), ha="left", va="baseline", zorder=z, **(dict(fontfamily=self.mono) if mono else {}))); cx += w
+                ts.append(self.ax.text(cx, y + 0.358 * size + _lift(core, fs), core, fontsize=fs, color=o.get("color", INK), fontweight=o.get("weight", "normal"), fontstyle=o.get("style", "normal"), ha="left", va="baseline", zorder=z, **(dict(fontfamily=self.mono) if mono else {}))); cx += w
             cx += tail * sp
         for a, b, c in tint: self._patch(_rrect(a, y - size * 0.68, b - a, size * 1.36, 1.5), fc=c, z=z - 0.5)
         self.texts.append(dict(ts=ts, s="".join(q if isinstance(q, str) else q[0] for q in parts), size=size, box=box, role="rich", color=INK))
@@ -897,12 +953,20 @@ class Fig:
         return out
 
     # ---- finish
-    def save(self, path, check=True, preview=None, proof=None, **kw):
-        """Save at exact size, then print the checks. preview: also write a 300 dpi PNG.
+    def export(self, path, scale=None):
+        """An editable copy: .svg (live text, named groups), .pptx (native shapes, connectors that stay attached) or .drawio. scale: size relative to print."""
+        from topconf_export import export
+        return export(self, path, scale)
+
+    def save(self, path, check=True, preview=None, proof=None, also=(), **kw):
+        """Save at exact size, then print the checks. preview: also write a 300 dpi PNG. also: editable copies, e.g. ["fig.pptx", "fig.drawio", "fig.svg"].
         proof: also write ONE picture to judge from: the page enlarged, then at printed size in colour and in grey."""
         self.fig.savefig(path, bbox_inches=None, pad_inches=0, facecolor=self.fig.get_facecolor(), **kw)
         if preview: _preview(self.fig, path, preview)
         if proof: _proof(self.fig, path, proof)
+        for q in [also] if isinstance(also, (str, os.PathLike)) else also:
+            try: self.export(q)
+            except SystemExit as e: print(f"  not exported: {e}")
         if check:
             from topconf_check import check_canvas
             return check_canvas(self, path)
@@ -930,6 +994,17 @@ def _proof(fig, path, out):
     page.paste(g, (w + 60, a.height + 50) if side else (20, a.height + s.height + 70)); page.save(out)
 
 
+def _owned(fn):
+    """Remember which part a primitive belongs to, so that an export can group it."""
+    @functools.wraps(fn)
+    def g(self, *a, **k):
+        i = len(self.prims); n = fn(self, *a, **k)
+        if isinstance(n, Node):
+            for q in self.prims[i:]: q.setdefault("own", n)
+        return n
+    return g
+
+
 def _nm(n):
     n = n.node if isinstance(n, Port) and n.node else n
     return getattr(n, "name", "") or "point"
@@ -938,7 +1013,7 @@ def _nm(n):
 def icons():
     global _ICONS
     if _ICONS is None:
-        _ICONS = json.loads((_HERE.parent / "assets" / "icons.json").read_text())["icons"]
+        _ICONS = json.loads((_HERE.parent / "assets" / "icons.json").read_text(encoding="utf-8"))["icons"]
     return _ICONS
 
 
@@ -1045,3 +1120,5 @@ def finish(fig, path, venue="neurips", width="full", preview=None, proof=None, m
 from topconf_parts import *                          # noqa: E402,F401,F403  adds methods to Fig and helpers for axes
 from topconf_parts import __all__ as _parts          # noqa: E402
 __all__ += _parts
+for _m in ("box", "stack", "sheet", "cylinder", "bubble", "card", "chip", "op", "badge", "icon", "image", "tokens", "matrix", "cuboid", "circle", "arm", "bot"):
+    if hasattr(Fig, _m): setattr(Fig, _m, _owned(getattr(Fig, _m)))

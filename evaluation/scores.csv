@@ -1,0 +1,61 @@
+paper,arxiv,figure,judge,faithfulness,readability,academic form,overall,claims called wrong
+sceneflow,2403.05327,topconf-figure 0.3.0,J1,8.5,8,9,8.45,0
+sceneflow,2403.05327,topconf-figure 0.3.0,J2,8.5,8.5,9,8.59,0
+sceneflow,2403.05327,topconf-figure 0.3.0,J3,8.5,8,8.5,8.36,0
+sceneflow,2403.05327,FigArchitect,J1,8,4.5,4.5,6.41,0
+sceneflow,2403.05327,FigArchitect,J2,8,4.5,4.5,6.41,1
+sceneflow,2403.05327,FigArchitect,J3,6,5,5,5.55,3
+sceneflow,2403.05327,authors,J1,7.5,8,8,7.73,0
+sceneflow,2403.05327,authors,J2,7.5,8,7.5,7.64,0
+sceneflow,2403.05327,authors,J3,7.5,8,7,7.55,0
+slots,2401.02241,topconf-figure 0.3.0,J1,9,8.5,9,8.86,0
+slots,2401.02241,topconf-figure 0.3.0,J2,9,8.5,9,8.86,0
+slots,2401.02241,topconf-figure 0.3.0,J3,9,8,9,8.73,0
+slots,2401.02241,FigArchitect,J1,8,3.5,4.5,6.14,0
+slots,2401.02241,FigArchitect,J2,7.5,3.5,3.5,5.68,1
+slots,2401.02241,FigArchitect,J3,6.5,3.5,3.5,5.14,1
+slots,2401.02241,authors,J1,8,8,8,8.0,0
+slots,2401.02241,authors,J2,8,7.5,8,7.86,0
+slots,2401.02241,authors,J3,7.5,7.5,7,7.41,1
+difformer,2301.09474,topconf-figure 0.3.0,J1,9,8,9,8.73,0
+difformer,2301.09474,topconf-figure 0.3.0,J2,9,8,9,8.73,0
+difformer,2301.09474,topconf-figure 0.3.0,J3,8.5,8,9,8.45,0
+difformer,2301.09474,FigArchitect,J1,8,4.5,5,6.5,1
+difformer,2301.09474,FigArchitect,J2,8,4.5,4,6.32,0
+difformer,2301.09474,FigArchitect,J3,7,4,4,5.64,2
+difformer,2301.09474,authors,J1,6.5,7,7,6.73,0
+difformer,2301.09474,authors,J2,7,7.5,7.5,7.23,0
+difformer,2301.09474,authors,J3,6.5,7,7,6.73,0
+graphpool,2402.16346,topconf-figure 0.3.0,J1,8.5,8.5,9,8.59,0
+graphpool,2402.16346,topconf-figure 0.3.0,J2,9,7.5,8.5,8.5,0
+graphpool,2402.16346,topconf-figure 0.3.0,J3,9,8.5,9,8.86,0
+graphpool,2402.16346,FigArchitect,J1,6.5,3.5,4,5.23,1
+graphpool,2402.16346,FigArchitect,J2,7,4,4,5.64,2
+graphpool,2402.16346,FigArchitect,J3,6,3.5,3.5,4.86,2
+graphpool,2402.16346,authors,J1,7,7.5,7.5,7.23,0
+graphpool,2402.16346,authors,J2,6.5,7,6.5,6.64,1
+graphpool,2402.16346,authors,J3,7,7,7,7.0,0
+koopman,2310.15386,topconf-figure 0.3.0,J1,9,8.5,9,8.86,0
+koopman,2310.15386,topconf-figure 0.3.0,J2,9,9,9,9.0,0
+koopman,2310.15386,topconf-figure 0.3.0,J3,9,8.5,9,8.86,0
+koopman,2310.15386,topconf-figure 0.2.0,J1,9,8.5,9,8.86,0
+koopman,2310.15386,topconf-figure 0.2.0,J2,9,9,9,9.0,0
+koopman,2310.15386,topconf-figure 0.2.0,J3,8.5,8.5,9,8.59,1
+koopman,2310.15386,FigArchitect,J1,6,3.5,3.5,4.86,2
+koopman,2310.15386,FigArchitect,J2,6,3.5,3,4.77,2
+koopman,2310.15386,FigArchitect,J3,5.5,3,3,4.36,2
+koopman,2310.15386,authors,J1,5,8,8,6.36,0
+koopman,2310.15386,authors,J2,4.5,8,8,6.09,0
+koopman,2310.15386,authors,J3,5.5,7,8,6.36,0
+toolret,2604.14951,topconf-figure 0.3.0,J1,9,7.5,8.5,8.5,0
+toolret,2604.14951,topconf-figure 0.3.0,J2,9,8.5,9,8.86,0
+toolret,2604.14951,topconf-figure 0.3.0,J3,8.5,8,8.5,8.36,0
+toolret,2604.14951,topconf-figure 0.2.0,J1,8.5,7.5,8.5,8.23,0
+toolret,2604.14951,topconf-figure 0.2.0,J2,8.5,8,8.5,8.36,0
+toolret,2604.14951,topconf-figure 0.2.0,J3,8.5,8.5,8.5,8.5,0
+toolret,2604.14951,FigArchitect,J1,6.5,6,7,6.45,3
+toolret,2604.14951,FigArchitect,J2,6,5,6.5,5.82,4
+toolret,2604.14951,FigArchitect,J3,5.5,7,7,6.18,3
+toolret,2604.14951,authors,J1,5,7.5,5,5.68,0
+toolret,2604.14951,authors,J2,5.5,8,5.5,6.18,0
+toolret,2604.14951,authors,J3,6,7.5,5,6.23,0

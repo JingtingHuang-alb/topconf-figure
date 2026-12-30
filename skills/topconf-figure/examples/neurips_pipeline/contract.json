@@ -1,0 +1,41 @@
+{
+  "claim": "Limits that were measured once become checks that every new figure must pass",
+  "regions": [
+    {"id": "once", "name": "Build once", "weight": 1},
+    {"id": "every", "name": "Every figure", "weight": 1}
+  ],
+  "parts": [
+    {"id": "papers", "name": "Accepted papers", "show": ["29,427"], "quote": "The accepted papers of ICML, NeurIPS and ICRA in 2025 and 2026 number 29,427"},
+    {"id": "sample", "name": "Stratified sample", "show": ["1,079 papers"], "quote": "A stratified sample of 1,079 papers is drawn from them"},
+    {"id": "measure", "name": "Measure", "show": ["3,244 figures"], "quote": "To measure, 3,244 figures are taken apart for text size, line width and fonts"},
+    {"id": "read", "name": "Read", "show": ["2,043 figures"], "quote": "To read, 2,043 figures are looked at for their types, their looks and what works in them"},
+    {"id": "library", "name": "Rules and parts library", "quote": "the rules and parts library, which holds figure types, part code, the check script, sizes and a palette"},
+    {"id": "code", "name": "Part code", "quote": "draws one of them at final print size with the part code"},
+    {"id": "script", "name": "Check script", "quote": "their limits come from the check script"},
+    {"id": "contract", "name": "Contract", "quote": "A contract lists the parts and the arrows of the figure, each with a quote from the paper"},
+    {"id": "artist", "name": "Figure artist", "quote": "The figure artist, a sub-agent, receives the contract"},
+    {"id": "checks", "name": "Checks", "quote": "Checks then look at geometry, at form and at the contract"},
+    {"id": "critic", "name": "Figure critic", "quote": "The figure critic, a second sub-agent, reads the picture before the paper and never sees the drafts"},
+    {"id": "result", "name": "PDF and caption", "quote": "What is handed over is the PDF and caption of the best round"}
+  ],
+  "links": [
+    {"from": "papers", "to": "sample", "quote": "A stratified sample of 1,079 papers is drawn from them"},
+    {"from": "sample", "to": ["measure", "read"], "quote": "The sample is used twice"},
+    {"from": ["measure", "read"], "to": "library", "quote": "Both results go into the rules and parts library"},
+    {"from": "code", "to": "artist", "label": "parts", "quote": "draws one of them at final print size with the part code"},
+    {"from": "script", "to": "checks", "label": "limits", "quote": "their limits come from the check script"},
+    {"from": "contract", "to": "artist", "quote": "The figure artist, a sub-agent, receives the contract"},
+    {"from": "artist", "to": "checks", "quote": "Checks then look at geometry"},
+    {"from": "checks", "to": "critic", "quote": "The figure critic, a second sub-agent, reads the picture before the paper"},
+    {"from": "critic", "to": "result", "quote": "What is handed over is the PDF and caption of the best round"},
+    {"from": "checks", "to": "artist", "label": "fix", "quote": "What fails a check goes back to the artist to fix"},
+    {"from": "critic", "to": "artist", "label": "revise", "quote": "What it misreads goes back to the artist to revise"}
+  ],
+  "order": ["contract", "artist", "checks", "critic", "result"],
+  "must": [
+    {"id": "m1", "say": "The upper lane is built once, the lower lane runs for every figure", "quote": "Everything else runs for every figure"},
+    {"id": "m2", "say": "Both a failed check and a misreading send the figure back to the artist", "quote": "What it misreads goes back to the artist to revise"},
+    {"id": "m3", "say": "The limits used by the checks come from the library", "quote": "their limits come from the check script"}
+  ],
+  "skip": ["the comparison of drafts: one clause in the caption", "that the critic never sees the drafts: said in the caption"]
+}

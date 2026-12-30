@@ -84,9 +84,51 @@ Two single-column figures: a control block diagram with its frequency and time r
 
 ## What it does
 
-The plugin adds a sub-agent, `figure-artist`, and the skill it works from. You say what the figure should show. Claude settles a short contract with you (the claim, the venue, the width, the kind of figure, the look, the parts, where each number comes from), the artist draws it with matplotlib, runs the checks, looks at the picture and revises. You get a vector PDF, a preview, an English caption and the script that made them. The speculative-decoding figure above came out of such a run from a one-page contract; afterwards only its token cells, key and marked maxima were moved into the library.
+The plugin holds two sub-agents, `figure-artist`, which draws, and `figure-critic`, which looks for mistakes, together with the drawing rules, the code and the checks that both use.
 
-It does not make up data, generate fake experiment photos, or copy a particular paper's figure.
+You say what you want. Claude first settles a contract: the claim, the venue, the column width, the kind of figure and the look. For a method figure the contract also lists every part and every arrow, each with the sentence of the paper it rests on; what has no sentence is not drawn. The artist looks at a few published figures of the same kind, sketches two or three layouts that really differ, picks one and draws it with matplotlib. Every save is checked, not only for alignment but also against the contract and the paper.
+
+Then somebody else takes over. The critic has seen no sketch and hears no explanation. It reads the picture first, writes down the parts and arrows it sees, and only then opens the contract and the paper. What was misread, left out or made up goes back as a list of changes. Every round is kept, and you get the best one, which is not always the last.
+
+You receive a vector PDF, a preview, a caption in English and the script that draws the figure. To edit it by hand, export it to PPTX, draw.io or SVG.
+
+It does not invent data, does not generate fake photographs of experiments and does not trace anybody's figure.
+
+## What the checks find
+
+One small figure, drawn with one deliberate mistake at a time, 29 mistakes in all. Does the checker name it?
+
+| | 0.2.0 | 0.3.0 |
+|---|---|---|
+| Geometry, 14: text on text, text cut off, slanted lines, arrows that end in the air, small type, a label across the edge of a band | 12 | 14 |
+| Content, 11: a part left out or renamed, an arrow reversed, an extra arrow, a symbol that lost its hat, a wrong number | 0 | 11 |
+| Form, 4: a headline as on a slide, whole sentences, a wall of cards, too much text | 0 | 4 |
+
+Run it yourself with `python tests/defects.py`. The program compares what the code draws; it cannot see the picture, which is why the critic reads it as well.
+
+## Against another system
+
+On 30 December 2026 we took six method figures that [FigArchitect](https://sgysy.github.io/figarchitect/) shows on its own project page and drew the same six papers. Three Claude judges who had no part in the drawing read each paper, then scored its figures one at a time without names: FigArchitect's, ours and the authors' own. They used the public judging prompt of CraftBench. These are the means for the four papers that were drawn after the instructions had been frozen:
+
+| | Faithfulness | Readability | Academic form | Overall |
+|---|---|---|---|---|
+| topconf-figure 0.3.0 | 8.79 | 8.17 | 8.92 | **8.64** |
+| Authors' own figure | 7.21 | 7.50 | 7.33 | 7.31 |
+| FigArchitect | 7.21 | 4.04 | 4.17 | 5.79 |
+
+Two of ours, drawn for TIP (arXiv 2402.16346) and sVORF (2401.02241); the artist was given the text, not the authors' figures:
+
+<p><img src="evaluation/figures/graphpool.png" width="79%" alt="One TIP layer: pooling, resampling, persistence written back into the edge weights, and a topological loss"></p>
+
+<p><img src="evaluation/figures/slots.png" width="79%" alt="sVORF: one image becomes K slots; the slots generate the fields and also set how they are blended"></p>
+
+Read this with care. The judges come from the same model family as our artist, and no person has judged the figures yet. The two systems run on different models, so part of the gap belongs to the model. FigArchitect's figures were not made for a 5.5 inch column. Six papers are few. That the judges prefer ours to the authors' own figures should not be taken at face value: they saw no captions and reward a figure that says everything by itself. They could not tell 0.3.0 from 0.2.0. PaperBanana, AutoFigure, Crafter and FigTree were not compared. And ours is slow: 30 to 40 minutes for a method figure with its review, about 0.7 million tokens, where FigArchitect reports $0.12 per figure. Every score, remark and error, and how it was done, is in [`evaluation`](evaluation/README.md).
+
+## Files you can edit
+
+`f.save("fig.pdf", also=["fig.pptx", "fig.drawio", "fig.svg"])`
+
+In the PPTX, boxes, text and connectors are native, and a connector follows when you move its box. In draw.io, edges know both ends and formulas stay LaTeX. The SVG is grouped by part and its text is live. Plots placed inside a diagram become pictures in the first two; change those in the script. The PPTX was tested against the format's rules and with LibreOffice, not by opening every slide in PowerPoint.
 
 ## Five looks
 
@@ -126,7 +168,7 @@ Codex loads the skill but not the sub-agent, so the model you talk to draws the 
 
 Upload the `skills/topconf-figure` folder as a skill. [OpenAI's help page](https://help.openai.com/en/articles/20001066), read in December 2026, lists skills for Business, Enterprise, Healthcare and Edu accounts. This route has not been tested.
 
-Every route needs Python 3.9 or later with matplotlib 3.6 or later and numpy. Two of the examples also use pandas. The scripts that recompute the examples' data use scipy, scikit-learn, jax or mujoco; you need those only to run them again.
+Every route needs Python 3.9 or later with matplotlib 3.6 or later and numpy. Two of the examples also use pandas. Exporting PPTX needs `python-pptx`, and fetching published figures from arXiv needs `pymupdf`. The machine should have Arial, Helvetica, Times or the Liberation fonts; without them DejaVu stands in, which is about 15% wider, and the checker says so. The scripts that recompute the examples' data use scipy, scikit-learn, jax or mujoco; you need those only to run them again.
 
 ## Use
 
@@ -136,6 +178,8 @@ Ask for a figure in your own words, for example:
 - Turn results.csv into a four-panel NeurIPS figure. Our method is called ...
 - Draw the geometric idea behind Theorem 2 so that it looks like part of the paper.
 - Make this figure look like an ICRA first-page figure (attach the figure and the photos).
+- Draw our architecture comparison in the style of Figure 1 of arXiv 2510.27607.
+- Does this figure agree with Section 3 of the paper? (attach the figure and the text)
 
 The instructions inside the plugin are written in Chinese. The model follows them whatever language you write in, and figure labels and captions are in English unless you ask otherwise.
 
@@ -156,7 +200,7 @@ f.link(enc, pol, label="$z_t$")
 f.save("overview.pdf", preview="overview.png")
 ```
 
-`save` prints what it found: overlapping text, text below 6 pt, lines through labels, curves through notes, connectors that miss their box, a wrong width, Type 3 fonts.
+`save` prints what it found: overlapping text, text below 6 pt, lines through labels, curves through notes, connectors that miss their box, a wrong width, Type 3 fonts. Give the canvas a contract and the paper, `Fig(..., contract="contract.json", source="paper.txt")`, and it also reports parts, arrows and numbers that do not match.
 
 Beyond boxes and arrows it has causal graphs, braces, dialogue cards, token cells and strips, trees, timelines, exploded views, photo callouts and small robots, and for plots it has interquartile means, performance profiles, ridges, heat maps, Pareto fronts, reliability diagrams, contours and covariance ellipses.
 
@@ -168,7 +212,7 @@ The first round (449 papers) read top-scored, well-presented, award and random p
 
 Three limits matter. The sample covers only papers that name their venue on arXiv, which is about 36% of the ICML and NeurIPS lists and 17% of the ICRA lists. The figures were read and scored by Claude, not by human designers, so what goes with a high score is a correlation in one reader's eyes. And several rules are deliberately stricter than what accepted papers do, such as the 6 pt floor, right-angle connectors, explained error bars and no Type 3 fonts. The numbers, intervals and model papers are in [`evidence.md`](skills/topconf-figure/references/evidence.md) (Chinese).
 
-Venue rules change every year. [`venues.md`](skills/topconf-figure/references/venues.md) says when each was checked and links to the official pages, including what each venue asks you to disclose about AI-made figures.
+Venue rules change every year. [`venues.md`](skills/topconf-figure/references/venues.md) says when each was checked and links to the official pages.
 
 ## Credits and licence
 

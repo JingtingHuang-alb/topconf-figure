@@ -84,9 +84,51 @@
 
 ## 它做什么
 
-插件里有一个 sub-agent，叫 `figure-artist`，外加它用的画法规则、绘图代码和检查脚本。你说要画什么，Claude 先和你定一份图契约（主张、会议、栏宽、图型、画风、部件、每个数字从哪来），再派画手用 matplotlib 去画，跑检查，看图，改到合格，最后交给你矢量 PDF、预览图、英文图注和可重跑的脚本。上面投机解码那张就是画手照一页契约画出来的，之后只把词元格、图例和最优点的写法收进了库里。
+插件里有两个 sub-agent，`figure-artist` 负责画，`figure-critic` 负责挑错，外加它们共用的画法规则、绘图代码和检查脚本。
+
+你说要画什么，Claude 先立一份契约：主张、会议、栏宽、图型、画风。方法图还要列出每个部件、每条箭头，各附一句原文，抄不到原文的不画。画手先看几张发表过的同类图，画两三个骨架不同的草稿，挑一个用 matplotlib 细画。每次存盘程序都会查，查的不只是对没对齐，还有画的和契约、原文对不对得上。
+
+然后换人。评审没看过草稿，也不听画手解释，先只看图，把读到的部件和箭头写下来，再去对契约和原文。读错的、漏画的、多出来的写成修改单退回去。每一轮都存档，最后交最好的一轮，不一定是最后一轮。
+
+你拿到的是矢量 PDF、预览图、英文图注和可重跑的脚本。想自己动手改，还能导出 PPTX、draw.io 和 SVG。
 
 它不编数据，不生成假的实验照片，也不临摹某一篇论文的图。
+
+## 查什么
+
+一张小图，故意每次只错一处，共 29 处，看检查器说不说得出来：
+
+| | 0.2.0 | 0.3.0 |
+|---|---|---|
+| 几何，14 处。压字、出框、斜线、断头箭头、字太小、标签骑在分区边上 | 12 | 14 |
+| 内容，11 处。漏部件、改名字、箭头反向、多一条线、符号丢了帽子、数字对不上 | 0 | 11 |
+| 形态，4 处。讲演稿大标题、整句的话、一墙卡片、字太多 | 0 | 4 |
+
+自己跑：`python tests/defects.py`。程序比的是代码里画了什么，看不见画面，所以还要有评审那一步。
+
+## 和别的系统比
+
+2026 年 12 月 30 日，拿 [FigArchitect](https://sgysy.github.io/figarchitect/) 项目页上自己展示的图当对手，比了六篇论文的方法图。每篇三张：它的，我们照原文画的，作者自己的。三个没参与画图的 Claude 先读论文，再看打乱名字的图，用公开的 CraftBench 提示词打分。规则定稿以后才画的四篇，平均分是：
+
+| | 忠实 | 好读 | 像论文图 | 总分 |
+|---|---|---|---|---|
+| topconf-figure 0.3.0 | 8.79 | 8.17 | 8.92 | **8.64** |
+| 作者原图 | 7.21 | 7.50 | 7.33 | 7.31 |
+| FigArchitect | 7.21 | 4.04 | 4.17 | 5.79 |
+
+下面两张就是其中的，照 TIP（arXiv 2402.16346）和 sVORF（2401.02241）画，只给了画手正文，没有给作者的图。
+
+<p><img src="evaluation/figures/graphpool.png" width="79%" alt="TIP 的一层：池化、重采样、把持续性写回边权，加一个拓扑损失"></p>
+
+<p><img src="evaluation/figures/slots.png" width="79%" alt="sVORF：一张图拆成 K 个 slot，slot 生成辐射场，也决定混合的权重"></p>
+
+这个结果要打折扣看。裁判和画手是同一家的模型，还没有人评过；两边的底层模型不同，差距里有一份是模型的；它的图也不是照 5.5 英寸画的；只有六篇。裁判给我们的分比作者原图还高，这一条不能当真，他们看不到图注，偏爱把话都说在图上的画法。0.3.0 和 0.2.0 他们分不出高下。PaperBanana、AutoFigure、Crafter、FigTree 没有比过。我们也慢，一张方法图连评审带返工要三四十分钟，约 70 万 token，FigArchitect 报的是每张 0.12 美元。全部分数、评语、挑出的错处和做法在 [`evaluation`](evaluation/README.md)。
+
+## 能改的版本
+
+`f.save("fig.pdf", also=["fig.pptx", "fig.drawio", "fig.svg"])`
+
+PPTX 里是原生的框、文字和连接线，拖动框，线会跟着走。draw.io 里连线认得两头是谁，公式还是 LaTeX。SVG 按部件分好组，字是活的。嵌在示意图里的数据图，在前两种里是图片，要改得改脚本。PPTX 按格式规范和 LibreOffice 验过，没有在 PowerPoint 里逐张打开看过。
 
 ## 五套画风
 
@@ -126,7 +168,7 @@ Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的�
 
 把 `skills/topconf-figure` 文件夹作为技能上传。[OpenAI 的帮助页](https://help.openai.com/en/articles/20001066)（2026 年 12 月查看）列出可以用技能的账号是 Business、Enterprise、Healthcare 和 Edu。这条路没有测过。
 
-三种装法都需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。想重算例子的数据，还要 scipy、scikit-learn、jax 或 mujoco，只看图和改图用不到。
+三种装法都需要 Python 3.9 以上、matplotlib 3.6 以上和 numpy，其中两个例子还用到 pandas。导出 PPTX 要装 `python-pptx`，从 arXiv 取范例图要装 `pymupdf`。机器上要有 Arial、Helvetica、Times 或 Liberation 字体，都没有的话会换成 DejaVu，字宽多一成半，检查器会提醒。想重算例子的数据，还要 scipy、scikit-learn、jax 或 mujoco，只看图和改图用不到。
 
 ## 怎么用
 
@@ -136,6 +178,8 @@ Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的�
 - 把 results.csv 排成 NeurIPS 满幅四联图，我们的方法叫……
 - 把定理 2 的几何直觉画出来，要像从正文里长出来的
 - 把这张图改得像 ICRA 的首图（附上图和照片）
+- 照 arXiv 2510.27607 图 1 的画风，画我们的架构对比
+- 帮我看看这张图和论文第三节对得上吗（附上图和正文）
 
 绘图库 `topconf.py` 不用任何 AI 也能单独跑，写法见英文说明里的示例。
 
@@ -147,7 +191,7 @@ Codex 会加载技能，但不加载 sub-agent，所以是正在和你对话的�
 
 有三点要知道。样本只含在 arXiv 上注明会议的论文，约占 ICML 和 NeurIPS 名单的 36%、ICRA 的 17%。读图和打分的是 Claude，没有人类设计师参与，和高分一起出现的习惯只是相关。有几条规矩比已接收的论文更严，是有意的：字不小于 6 pt，连线只走直角，误差要交代清楚，不用 Type 3 字体。数字、区间和范例论文都在 [`evidence.md`](skills/topconf-figure/references/evidence.md)。
 
-会议的规定每年会变。[`venues.md`](skills/topconf-figure/references/venues.md) 写了每一条是哪天核对的，附官方页面，也写了各会对披露 AI 作图的要求。
+会议的规定每年会变。[`venues.md`](skills/topconf-figure/references/venues.md) 写了每一条是哪天核对的，附官方页面。
 
 ## 致谢和许可
 

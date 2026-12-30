@@ -2,6 +2,7 @@
 
 Claim: limits set from venue templates and from measurements of accepted papers become checks that every new figure must pass.
 Data: nothing is plotted. The counts are the ones in references/evidence.md; every small drawing is a schematic.
+Contract: contract.json lists the parts and arrows with quotes from source.md; save() checks the drawing against both.
 
 Shape: a sheet with a folded corner is a document, a rounded box is a step.
 Colour: grey is built once, blue runs for every figure, red is the one relation the figure argues for.
@@ -19,7 +20,7 @@ GAP, FORK, PAD = 15.5, 22, 5                                      # between neig
 SMALL = 6.5                                                       # descriptions and line labels; names and counts are 7, lane names 7.5
 MID, PEN, BLOCK = ONCE[0] + ONCE[1] / 2, TONES["white"]["line"], "#C9CFD6"      # main line of the upper lane; stroke and fill of the small drawings
 
-f = Fig("neurips", "full", height=H)
+f = Fig("neurips", "full", height=H, contract=OUT / "contract.json", source=OUT / "source.md")
 for tone, top, bottom, mid, name in (("gray", ONCE[0] - PAD, sum(LIB) + PAD, MID, "Build once"), ("blue", EACH[0] - PAD, H - 2, EACH[0] + EACH[1] / 2, "Every figure")):
     f.band(2, top, f.W - 4, bottom - top, tone=tone); f.text(NAME, mid, name, 7.5, TONES[tone]["ink"], ha="left", weight="bold", role="title")
 
@@ -37,16 +38,17 @@ for (y, h), name, count, what in zip(split(ONCE[0], sum(ONCE), 2, gap=6), ("Meas
     f.block(x + 6, n.cy, name, box=n); f.block(x + 40, n.cy, count, what, box=n)
 
 # ---------------------------------------------------------------- lower lane: run for every figure
-cols = split(X0, X1, [50, 48, 60, 50, 40], gap=GAP); y, h = EACH
-contract = f.sheet(cols[0][0], y, cols[0][1], h, "Contract", "claim, venue,\ndata", tone="blue")
-artist, checks, review = (f.box(*c0, h, name, "blue", sub=sub, fill="white") for c0, name, sub in zip([(c[0], y, c[1]) for c in cols[1:4]], ("Figure artist", "Checks", "Review"),
-                          ("sub-agent,\nfinal print size", "overlap, text size,\nfonts, alignment", "ten-item score")))
-result = f.sheet(cols[4][0], y, cols[4][1], h, "PDF and\ncaption", tone="blue")
+cols = split(X0, X1, [48, 48, 54, 56, 42], gap=GAP); y, h = EACH
+contract = f.sheet(cols[0][0], y, cols[0][1], h, "Contract", "parts, links,\nquotes", tone="blue")
+artist, checks, review = (f.box(*c0, h, name, "blue", sub=sub, fill="white") for c0, name, sub in zip([(c[0], y, c[1]) for c in cols[1:4]], ("Figure artist", "Checks", "Figure critic"),
+                          ("sub-agent,\nprint size", "geometry, form,\ncontract", "reads the picture\nbefore the paper")))
+result = f.bind("result", f.sheet(cols[4][0], y, cols[4][1], h, "PDF and\ncaption", tone="blue"))
 
 # ---------------------------------------------------------------- the library: one compartment straight above each box of the lower lane
 lib = f.box(8, LIB[0], X1 - 8, LIB[1], tone=dict(TONES["gray"], line=PEN), fill="white", r=4, name="Rules and parts library", lw=0.8)
 f.block(NAME, lib.cy, "Rules and\nparts library", box=lib); f.line([(59, lib.y + 5), (59, lib.y1 - 5)], TONES["gray"]["mid"], 0.6, z=4)
 cell = f.cells(lib, ["Figure types", "Part code", "Check script", "Sizes", "Palette"], centers=[n.cx for n in (contract, artist, checks, review, result)])
+f.bind("code", cell["Part code"]); f.bind("script", cell["Check script"])       # compartments are not boxes, so the contract has to be told
 gy = lib.y + 11                                                   # centre line of the small drawings, each about 12 high
 
 w, g = 10.4, 2.6; x = cell["Figure types"].cx - (3 * w + 2 * g) / 2                         # three layouts: in a row, two lanes, one part enlarged

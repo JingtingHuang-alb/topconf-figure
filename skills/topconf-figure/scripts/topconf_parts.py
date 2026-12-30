@@ -64,10 +64,12 @@ def edge(self, a, b, label=None, bend=0.0, style="solid", color=INK, lw=0.8, hea
     e1 = inset(t1, -1) if head in ("end", "both") else t1; e0 = inset(t0, 1) if head in ("start", "both") else t0
     q0, q2 = f(e0), f(e1); q1 = (1 - e0) * (1 - e1) * A + (e0 * (1 - e1) + e1 * (1 - e0)) * C + e0 * e1 * B                       # control point of the cut curve
     ls = {"solid": "-", "dashed": (0, (3.0, 1.9)), "dotted": (0, (0.1, 1.9))}[style]
-    self._patch(_P([tuple(q0), tuple(q1), tuple(q2)], [1, 3, 3]), ec=color, lw=lw, z=z, ls=ls, cap="butt" if style != "dotted" else "round")
+    self._mute, self._parts = True, []; self._patch(_P([tuple(q0), tuple(q1), tuple(q2)], [1, 3, 3]), ec=color, lw=lw, z=z, ls=ls, cap="butt" if style != "dotted" else "round")
     for w, t, s in (("end", t1, e1), ("start", t0, e0)):
         if head in (w, "both"): u = f(t) - f(s); u /= np.hypot(*u); self._head(*f(t), tuple(u), color, z + 0.1, HL, HW)
-    P = [tuple(f(t)) for t in np.linspace(t0, t1, 9)]; self._reg("edge", *P)
+    P = [tuple(f(t)) for t in np.linspace(t0, t1, 9)]; self._reg("edge", *P); self._mute = False
+    self.prims.append(dict(kind="edge", pts=[tuple(f(t0)), tuple((1 - t0) * (1 - t1) * A + (t0 * (1 - t1) + t1 * (1 - t0)) * C + t0 * t1 * B), tuple(f(t1))], bend=bend, a=a, b=b, head=head, color=color, lw=lw, style=style, z=z, arts=self._parts))
+    self.flows.append(dict(a=a, b=b, head=head, pts=P))
     if label:
         p = f(t0 + (t1 - t0) * at); size = size or self.base - 0.5; w, h = self.measure(label, size); n2 = nrm * (1 if side > 0 else -1); o = 2.6 + abs(n2[0]) * w / 2 + abs(n2[1]) * h / 2
         self.text(p[0] + n2[0] * o, p[1] + n2[1] * o, label, size, label_color or _label_ink(color), role="linklabel")
@@ -86,6 +88,7 @@ def turns(self, x, y, w, rows, who_w=44.0, gap=3.6, size=None, pad=(5.0, 4.4), l
     """A dialogue or a tool-call trace, one card per turn, height fitted to the text.
     rows: dicts with who, text and optionally tone, mono (code or tool output), marks and under ({substring or compiled pattern: tone}, a tint behind or a line below every match), sub (a muted line under who), cut (muted note at the right end, e.g. '112 more lines').
     Returns the Nodes of the cards, in order."""
+    self._talk = True
     size = size or self.base - 0.5; out = []; cy = y; r = self.L["r"] if r is None else r
     for q in rows:
         t = self._t(q.get("tone", "white")); mono = q.get("mono", False); sz = size - 0.25 if mono else size
